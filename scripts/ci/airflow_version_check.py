@@ -47,7 +47,9 @@ def check_airflow_version(airflow_version: Version) -> tuple[str, bool]:
     latest = False
     try:
         response = requests.get(
-            "https://pypi.org/pypi/apache-airflow/json", headers={"User-Agent": "Python requests"}
+            "https://pypi.org/pypi/apache-airflow/json",
+            headers={"User-Agent": "Python requests"},
+            timeout=30,
         )
         response.raise_for_status()
         data = response.json()
@@ -76,7 +78,7 @@ def check_airflow_version(airflow_version: Version) -> tuple[str, bool]:
             f"constraints-{airflow_version}/constraints-{min_version}.txt"
         )
         console.print(f"[bright_blue]Checking constraints file: {constraints_url}")
-        response = requests.head(constraints_url)
+        response = requests.head(constraints_url, timeout=30)
         if response.status_code == 404:
             console.print(
                 f"[red]Error: Constraints file not found for version {airflow_version}. "

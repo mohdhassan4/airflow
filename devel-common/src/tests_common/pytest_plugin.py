@@ -195,11 +195,11 @@ def _calculate_provider_deps_hash():
 
 
 if not PROVIDER_DEPENDENCIES_JSON_PATH.exists() or not PROVIDER_DEPENDENCIES_JSON_HASH_PATH.exists():
-    subprocess.check_call(["uv", "run", UPDATE_PROVIDER_DEPENDENCIES_SCRIPT.as_posix()])
+    subprocess.check_call(["uv", "run", UPDATE_PROVIDER_DEPENDENCIES_SCRIPT.as_posix()], shell=False)
 else:
     calculated_provider_deps_hash = _calculate_provider_deps_hash()
     if calculated_provider_deps_hash.strip() != PROVIDER_DEPENDENCIES_JSON_HASH_PATH.read_text().strip():
-        subprocess.check_call(["uv", "run", UPDATE_PROVIDER_DEPENDENCIES_SCRIPT.as_posix()])
+        subprocess.check_call(["uv", "run", UPDATE_PROVIDER_DEPENDENCIES_SCRIPT.as_posix()], shell=False)
         PROVIDER_DEPENDENCIES_JSON_HASH_PATH.write_text(calculated_provider_deps_hash)
 # End of copied code from breeze
 
@@ -640,7 +640,10 @@ def _initialize_kerberos():
         print("Kerberos enabled! Please setup KRB5_KTNAME environment variable")
         sys.exit(1)
 
-    subprocess.check_call(["kinit", "-kt", kerberos, "bob@EXAMPLE.COM"])
+    if "\x00" in kerberos or "\n" in kerberos:
+        print("Invalid KRB5_KTNAME value")
+        sys.exit(1)
+    subprocess.check_call(["kinit", "-kt", kerberos, "bob@EXAMPLE.COM"], shell=False)
 
 
 # for performance reasons, we do not want to rglob deprecation ignore files

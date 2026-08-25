@@ -87,7 +87,7 @@ def import_string(dotted_path: str):
     except ValueError:
         raise ImportError(f"{dotted_path} doesn't look like a module path")
 
-    module = import_module(module_path)
+    module = validated_import_module(module_path)
 
     try:
         return getattr(module, class_name)
@@ -159,6 +159,25 @@ def is_valid_dotpath(path: str) -> bool:
     pattern = r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$"
 
     return bool(re.match(pattern, path))
+
+
+def validated_import_module(module_path: str, package: str | None = None):
+    """
+    Import a module after validating that the path is a safe dotted Python module path.
+
+    Raises ImportError if the module path contains invalid characters (e.g., path separators,
+    shell metacharacters) that could indicate an attempt to load arbitrary code.
+
+    :param module_path: Dotted module path to import
+    :param package: Anchor for resolving relative imports (passed to importlib.import_module)
+    """
+    # Allow relative imports (starting with .)
+    path_to_check = module_path.lstrip(".") if module_path.startswith(".") else module_path
+    if path_to_check and not is_valid_dotpath(path_to_check):
+        raise ImportError(
+            f"Invalid module path {module_path!r}: must be a valid dotted Python module path"
+        )
+    return import_module(module_path, package)
 
 
 @functools.cache

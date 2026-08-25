@@ -24,6 +24,7 @@ import importlib.machinery
 import importlib.util
 import logging
 import os
+import re
 import signal
 import sys
 import traceback
@@ -51,6 +52,8 @@ if TYPE_CHECKING:
     from airflow.sdk import DAG
 
 log = logging.getLogger(__name__)
+
+_VALID_DOTPATH_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$")
 
 
 @contextlib.contextmanager
@@ -304,6 +307,9 @@ class PythonDagImporter(AbstractDagImporter):
                     del sys.modules[mod_name]
 
                 DagContext.current_autoregister_module_name = mod_name
+                if not _VALID_DOTPATH_RE.match(mod_name):
+                    result.skipped_files.append(f"{filepath}:{zip_info.filename}")
+                    continue
                 try:
                     sys.path.insert(0, filepath)
                     current_module = importlib.import_module(mod_name)

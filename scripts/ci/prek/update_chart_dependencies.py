@@ -37,7 +37,9 @@ VALUES_SCHEMA_FILE = AIRFLOW_ROOT_PATH / "chart" / "values.schema.json"
 
 
 def get_latest_prometheus_statsd_exporter_version() -> str:
-    quay_data = requests.get("https://quay.io/api/v1/repository/prometheus/statsd-exporter/tag/").json()
+    quay_data = requests.get(
+        "https://quay.io/api/v1/repository/prometheus/statsd-exporter/tag/", timeout=30
+    ).json()
     for version in quay_data["tags"]:
         name = version["name"]
         if not name.startswith("v"):

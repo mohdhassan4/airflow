@@ -74,7 +74,7 @@ def make_sure_gh_is_installed():
             "run `gh auth login` to connect your repo to GitHub."
         )
         sys.exit(1)
-    version_string = subprocess.check_output(["gh", "version"]).decode("utf-8")
+    version_string = subprocess.check_output(["gh", "version"], shell=False).decode("utf-8")
     match = re.search(r"gh version (\d+\.\d+\.\d+)", version_string)
     if match:
         version = match.group(1)

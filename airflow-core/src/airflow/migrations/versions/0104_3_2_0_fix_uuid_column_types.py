@@ -40,8 +40,17 @@ Create Date: 2026-02-06 12:00:00.000000
 
 from __future__ import annotations
 
+import re
+
 import sqlalchemy as sa
 from alembic import op
+
+
+def _validate_identifier(name: str) -> str:
+    """Validate that a SQL identifier contains only safe characters."""
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
+        raise ValueError(f"Invalid SQL identifier: {name!r}")
+    return name
 
 # revision identifiers, used by Alembic.
 revision = "f8c9d7e6b5a4"
@@ -95,7 +104,12 @@ def upgrade():
         ("task_instance_history", "task_instance_id"),
         ("hitl_detail_history", "ti_history_id"),
     ]:
-        conn.execute(sa.text(f"UPDATE {table} SET {column} = REPLACE({column}, '-', '')"))
+        conn.execute(
+            sa.text(
+                f"UPDATE {_validate_identifier(table)} "
+                f"SET {_validate_identifier(column)} = REPLACE({_validate_identifier(column)}, '-', '')"
+            )
+        )
 
     # Step 3: Change column types from String(36) to Uuid()
     # Using sa.Uuid() directly so Alembic renders the correct dialect-specific type

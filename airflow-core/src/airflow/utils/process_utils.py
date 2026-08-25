@@ -96,7 +96,8 @@ def reap_process_group(
             if err_killpg.errno == errno.EPERM:
                 subprocess.check_call(
                     ["sudo", "-n", "kill", "-" + str(int(sig))]
-                    + [str(p.pid) for p in all_processes_in_the_group]
+                    + [str(int(p.pid)) for p in all_processes_in_the_group],
+                    shell=False,
                 )
             elif err_killpg.errno == errno.ESRCH:
                 # There is a rare condition that the process has not managed yet to change its process
@@ -109,7 +110,10 @@ def reap_process_group(
                     os.kill(process_group_id, sig)
                 except OSError as err_kill:
                     if err_kill.errno == errno.EPERM:
-                        subprocess.check_call(["sudo", "-n", "kill", "-" + str(process_group_id)])
+                        subprocess.check_call(
+                            ["sudo", "-n", "kill", "-" + str(int(process_group_id))],
+                            shell=False,
+                        )
                     else:
                         raise
             else:

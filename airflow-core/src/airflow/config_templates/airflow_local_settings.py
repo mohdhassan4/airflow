@@ -135,9 +135,13 @@ DEFAULT_REMOTE_CONN_ID: str | None = None
 
 def _default_conn_name_from(mod_path, hook_name):
     # Try to set the default conn name from a hook, but don't error if something goes wrong at runtime
+    import re
     from importlib import import_module
 
     global DEFAULT_REMOTE_CONN_ID
+
+    if not re.match(r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$", mod_path):
+        return None
 
     try:
         mod = import_module(mod_path)

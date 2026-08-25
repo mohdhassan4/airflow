@@ -560,15 +560,16 @@ def _migrate_deadline_alerts() -> None:
 
             batch_results = sorted(list(result), key=lambda r: r.id)
         else:
+            query = (
+                "SELECT id, dag_id, data, data_compressed, created_at"
+                " FROM serialized_dag"
+                " WHERE id > :last_id"
+                f" {deadline_filter}"
+                " ORDER BY id"
+                " LIMIT :batch_size"
+            )
             result = conn.execute(
-                sa.text(f"""
-                    SELECT id, dag_id, data, data_compressed, created_at
-                    FROM serialized_dag
-                    WHERE id > :last_id
-                      {deadline_filter}
-                    ORDER BY id
-                    LIMIT :batch_size
-                """),
+                sa.text(query),
                 {"last_id": last_id, "batch_size": BATCH_SIZE},
             )
             batch_results = list(result)

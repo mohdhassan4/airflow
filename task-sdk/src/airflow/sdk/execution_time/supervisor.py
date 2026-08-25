@@ -1254,7 +1254,7 @@ def _fetch_remote_logging_conn(conn_id: str, client: Client) -> Connection | Non
                 _REMOTE_LOGGING_CONN_CACHE[conn_id] = conn
                 return conn
         except Exception:
-            log.exception(
+            log.warning(
                 "Unable to retrieve connection from secrets backend (%s). "
                 "Checking subsequent secrets backend.",
                 type(secrets_backend).__name__,

@@ -46,7 +46,9 @@ CONFIG_TEMPLATE_FORMAT_UPDATE = "2.6.0"
 
 
 def fetch_pypi_versions() -> list[str]:
-    r = requests.get("https://pypi.org/pypi/apache-airflow/json", headers={"User-Agent": "Python requests"})
+    r = requests.get(
+        "https://pypi.org/pypi/apache-airflow/json", headers={"User-Agent": "Python requests"}, timeout=30
+    )
     r.raise_for_status()
     all_version = r.json()["releases"].keys()
     released_versions = [d for d in all_version if not (("rc" in d) or ("b" in d))]
@@ -91,7 +93,7 @@ def fetch_config_options_for_version(version_str: str) -> set[tuple[str, str]]:
     else:
         url += "airflow/config_templates/config.yml"
 
-    r = requests.get(url)
+    r = requests.get(url, timeout=30)
     r.raise_for_status()
     content = r.text
     if version.parse(version_str) >= version.parse(CONFIG_TEMPLATE_FORMAT_UPDATE):

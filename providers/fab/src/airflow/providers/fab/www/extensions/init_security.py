@@ -17,11 +17,14 @@
 from __future__ import annotations
 
 import logging
+import re
 from importlib import import_module
 
 from airflow.providers.common.compat.sdk import AirflowException, conf
 
 log = logging.getLogger(__name__)
+
+_VALID_DOTPATH_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$")
 
 
 def init_api_auth(app):
@@ -33,7 +36,12 @@ def init_api_auth(app):
     app.api_auth = []
     try:
         for backend in auth_backends.split(","):
-            auth = import_module(backend.strip())
+            backend_stripped = backend.strip()
+            if not _VALID_DOTPATH_RE.match(backend_stripped):
+                raise ImportError(
+                    f"Invalid module path {backend_stripped!r}: must be a valid dotted Python module path"
+                )
+            auth = import_module(backend_stripped)
             auth.init_app(app)
             app.api_auth.append(auth)
     except ImportError as err:

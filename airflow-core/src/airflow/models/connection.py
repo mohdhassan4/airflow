@@ -528,7 +528,7 @@ class Connection(Base, FernetFieldsMixin, LoggingMixin):
                 # Authoritative deny — must NOT fall through to a less-restrictive backend.
                 raise
             except Exception:
-                log.debug(
+                log.warning(
                     "Unable to retrieve connection from secrets backend (%s). "
                     "Checking subsequent secrets backend.",
                     type(secrets_backend).__name__,

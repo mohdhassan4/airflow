@@ -517,7 +517,7 @@ def _open_ide(*, project_dir: Path, idea_path: Path | None = None) -> None:
             app_name = "PyCharm"
         if app_name:
             print(f"[cyan]Opening {app_name}...[/]")
-            subprocess.Popen(["open", "-a", app_name, str(project_dir)])
+            subprocess.Popen(["open", "-a", app_name, str(project_dir)], shell=False)
             return
     elif system == "Linux":
         # JetBrains Toolbox symlinks launchers into ~/.local/share/JetBrains/Toolbox/scripts/
@@ -529,7 +529,7 @@ def _open_ide(*, project_dir: Path, idea_path: Path | None = None) -> None:
             if script.exists():
                 label = "IntelliJ IDEA" if cmd_name == "idea" else "PyCharm"
                 print(f"[cyan]Opening {label}...[/]")
-                subprocess.Popen([str(script), str(project_dir)])
+                subprocess.Popen([str(script), str(project_dir)], shell=False)
                 return
         # Fall back to shell commands on PATH.
         for cmd_name, is_match in [("idea", has_intellij), ("pycharm", has_pycharm)]:
@@ -539,7 +539,7 @@ def _open_ide(*, project_dir: Path, idea_path: Path | None = None) -> None:
             if cmd_path:
                 label = "IntelliJ IDEA" if cmd_name == "idea" else "PyCharm"
                 print(f"[cyan]Opening {label}...[/]")
-                subprocess.Popen([cmd_path, str(project_dir)])
+                subprocess.Popen([cmd_path, str(project_dir)], shell=False)
                 return
     print(
         "[yellow]Could not find IntelliJ IDEA or PyCharm to open automatically.[/]\n"

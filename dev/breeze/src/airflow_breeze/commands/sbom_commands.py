@@ -884,9 +884,9 @@ def export_dependency_information(
 
     sbom_core_url = f"{base_url}/{sbom_file_base}.json"
     sbom_full_url = f"{base_url}/{sbom_file_base}-full.json"
-    core_sbom_r = requests.get(sbom_core_url)
+    core_sbom_r = requests.get(sbom_core_url, timeout=30)
     core_sbom_r.raise_for_status()
-    full_sbom_r = requests.get(sbom_full_url)
+    full_sbom_r = requests.get(sbom_full_url, timeout=30)
     full_sbom_r.raise_for_status()
 
     core_sbom = core_sbom_r.json()

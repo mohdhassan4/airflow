@@ -27,7 +27,7 @@ def _get_all_versions(package_name: str):
     import requests
 
     versions_with_dates = []
-    resp = requests.get(f"https://pypi.org/pypi/{package_name}/json")
+    resp = requests.get(f"https://pypi.org/pypi/{package_name}/json", timeout=30)
 
     resp_json = resp.json()
     releases = resp_json.get("releases", {})

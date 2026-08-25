@@ -43,6 +43,7 @@ exercised by the seed are documented in
 from __future__ import annotations
 
 import os
+import re
 import sys
 import tempfile
 from collections.abc import Callable
@@ -54,6 +55,13 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.rule import Rule
 from sqlalchemy import text
+
+
+def _validate_identifier(name: str) -> str:
+    """Validate that a SQL identifier contains only safe characters."""
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
+        raise ValueError(f"Invalid SQL identifier: {name!r}")
+    return name
 
 console = Console(width=140, color_system="standard", highlight=False)
 
@@ -210,12 +218,16 @@ def _insert_or_skip(conn, table: str) -> None:
         )
 
     key = "dag_id" if "dag_id" in use else ("id" if "id" in use else next(iter(use)))
-    if conn.execute(text(f"SELECT 1 FROM {table} WHERE {key}={use[key]}")).scalar():
+    safe_table = _validate_identifier(table)
+    safe_key = _validate_identifier(key)
+    select_query = f"SELECT 1 FROM {safe_table} WHERE {safe_key}={use[key]}"
+    if conn.execute(text(select_query)).scalar():
         return
 
-    cols = ", ".join(use)
+    safe_cols = ", ".join(_validate_identifier(c) for c in use)
     vals = ", ".join(use.values())
-    conn.execute(text(f"INSERT INTO {table} ({cols}) VALUES ({vals})"))
+    insert_query = f"INSERT INTO {safe_table} ({safe_cols}) VALUES ({vals})"
+    conn.execute(text(insert_query))
 
 
 def _seed_for_current_schema(get_engine: Callable[[], Any]) -> None:

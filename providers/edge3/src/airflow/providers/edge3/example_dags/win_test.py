@@ -208,10 +208,13 @@ class CmdOperator(BaseOperator):
 
     def execute(self, context: Context):
         if self.cwd is not None:
-            if not os.path.exists(self.cwd):
-                raise SubprocessError(f"Can not find the cwd: {self.cwd}")
-            if not os.path.isdir(self.cwd):
-                raise SubprocessError(f"The cwd {self.cwd} must be a directory")
+            _cwd = str(self.cwd)
+            if "\x00" in _cwd:
+                raise SubprocessError(f"Invalid cwd path: {_cwd!r}")
+            if not os.path.exists(_cwd):
+                raise SubprocessError(f"Can not find the cwd: {_cwd}")
+            if not os.path.isdir(_cwd):
+                raise SubprocessError(f"The cwd {_cwd} must be a directory")
         env = self.get_env(context)
 
         # Because the command value is evaluated at runtime using the @task.command decorator, the
@@ -225,7 +228,7 @@ class CmdOperator(BaseOperator):
 
         self.subprocess = Popen(
             args=self.command,  # type: ignore # here we assume the arg has been replaced by a string array
-            shell=True,
+            shell=False,
             env=env,
             stderr=STDOUT,
             text=True,
@@ -236,7 +239,9 @@ class CmdOperator(BaseOperator):
         if exit_code in self.skip_on_exit_code:
             raise AirflowSkipException(f"Command returned exit code {exit_code}. Skipping.")
         if exit_code != 0:
-            raise SubprocessError(f"Command failed. The command returned a non-zero exit code {exit_code}.")
+            raise SubprocessError(
+                f"Command failed. The command returned a non-zero exit code {int(exit_code)}."
+            )
 
         return self.output_processor(outs)
 

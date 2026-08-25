@@ -1423,7 +1423,7 @@ ci-image = [
 required-version = ">=0.11.8"
 no-build-isolation-package = ["sphinx-redoc"]
 # Synchroonize with scripts/ci/prek/upgrade_important_versions.py
-exclude-newer = "4 days"
+exclude-newer = "7 days"
 
 [tool.uv.exclude-newer-package]
 # Automatically generated exclude-newer-package entries (update_airflow_pyproject_toml.py)
@@ -1574,14 +1574,14 @@ apache-airflow-task-sdk-integration-tests = false
 pydantic-ai-skills = "2026-07-16T00:00:00Z"
 # Temporary: google-cloud-aiplatform 1.164.0 is the first release whose "evaluation" extra
 # allows the litellm versions that carry the Python 3.14 security fixes, and it was published
-# 2026-08-12, inside the "4 days" exclude-newer window. This pins the per-package cutoff just
+# 2026-08-12, inside the "7 days" exclude-newer window. This pins the per-package cutoff just
 # past that release so 1.164.0 resolves while any later release stays quarantined.
 # Remove once the rolling window advances past 2026-08-12.
 google-cloud-aiplatform = "2026-08-13T00:00:00Z"
 
 [tool.uv.pip]
 # Synchroonize with scripts/ci/prek/upgrade_important_versions.py
-exclude-newer = "4 days"
+exclude-newer = "7 days"
 
 [tool.uv.pip.exclude-newer-package]
 # Automatically generated exclude-newer-package-pip entries (update_airflow_pyproject_toml.py)

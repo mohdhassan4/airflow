@@ -36,6 +36,38 @@ from airflow.api_fastapi.core_api.datamodels.connections import ConnectionBody
 from airflow.api_fastapi.core_api.services.public.common import BulkService
 from airflow.models.connection import Connection
 
+# Maximum password length for connection credentials to prevent DoS via expensive encryption.
+_MAX_CONNECTION_PASSWORD_LENGTH = 10_000
+
+
+def _validate_connection_password(password: str | None) -> str | None:
+    """
+    Validate a connection password value before storing it.
+
+    Ensures the password does not contain null bytes or other control characters
+    (except common whitespace) and is within a reasonable length limit.
+
+    Returns the password unchanged if valid; raises HTTPException otherwise.
+    """
+    if password is None:
+        return None
+    if len(password) > _MAX_CONNECTION_PASSWORD_LENGTH:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                f"Connection password exceeds maximum allowed length of "
+                f"{_MAX_CONNECTION_PASSWORD_LENGTH} characters."
+            ),
+        )
+    # Reject null bytes and ASCII control characters (allow \t, \n, \r as benign whitespace).
+    for ch in password:
+        if ch == "\x00" or (ord(ch) < 0x20 and ch not in ("\t", "\n", "\r")):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Connection password contains invalid control characters.",
+            )
+    return password
+
 
 def update_orm_from_pydantic(
     orm_conn: Connection, pydantic_conn: ConnectionBody, update_mask: list[str] | None = None
@@ -60,10 +92,10 @@ def update_orm_from_pydantic(
         update_mask and "password" in update_mask
     ):
         if pydantic_conn.password is None:
-            orm_conn.set_password(pydantic_conn.password)
+            orm_conn.set_password(_validate_connection_password(pydantic_conn.password))
         else:
             merged_password = merge(pydantic_conn.password, orm_conn.password, "password")
-            orm_conn.set_password(merged_password)
+            orm_conn.set_password(_validate_connection_password(merged_password))
     if (not update_mask and "extra" in pydantic_conn.model_fields_set) or (
         update_mask and "extra" in update_mask
     ):

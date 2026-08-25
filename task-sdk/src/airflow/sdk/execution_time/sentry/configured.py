@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import functools
 import importlib
+import re
 from typing import TYPE_CHECKING, Any
 
 import sentry_sdk
@@ -43,6 +44,8 @@ if TYPE_CHECKING:
     from airflow.sdk.execution_time.sentry.noop import Run, RunReturn
     from airflow.sdk.execution_time.task_runner import RuntimeTaskInstance
     from airflow.sdk.types import DagRunProtocol, RuntimeTaskInstanceProtocol
+
+_VALID_DOTPATH_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$")
 
 log = structlog.get_logger(logger_name=__name__)
 
@@ -75,6 +78,10 @@ class ConfiguredSentry(NoopSentry):
         if executor_integration:
             try:
                 mod_p, cls_n = executor_integration.rsplit(".", 1)
+                if not _VALID_DOTPATH_RE.match(mod_p):
+                    raise ImportError(
+                        f"Invalid module path {mod_p!r}: must be a valid dotted Python module path"
+                    )
                 integrations.append(getattr(importlib.import_module(mod_p), cls_n)())
             except Exception:
                 log.exception("Invalid executor Sentry integration", import_path=executor_integration)

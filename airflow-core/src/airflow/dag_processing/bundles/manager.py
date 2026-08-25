@@ -19,6 +19,7 @@ from __future__ import annotations
 import importlib
 import logging
 import os
+import re
 import warnings
 from collections import defaultdict
 from pathlib import Path
@@ -45,6 +46,8 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
 log = logging.getLogger(__name__)
+
+_VALID_DOTPATH_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$")
 
 _example_dag_bundle_name = "example_dags"
 
@@ -174,6 +177,9 @@ def _add_provider_example_dags_to_bundle(bundle_config_list: list[_ExternalBundl
             module_name = "airflow.providers." + suffix.replace("-", ".")
         else:
             module_name = package_name.replace("-", "_")
+        if not _VALID_DOTPATH_RE.match(module_name):
+            log.warning("Skipping invalid module path %s for example DAG discovery", module_name)
+            continue
         try:
             module = importlib.import_module(module_name)
             module_paths = list(getattr(module, "__path__", []))

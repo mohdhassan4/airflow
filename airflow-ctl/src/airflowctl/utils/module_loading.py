@@ -17,7 +17,10 @@
 # under the License.
 from __future__ import annotations
 
+import re
 from importlib import import_module
+
+_VALID_DOTPATH_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$")
 
 
 def import_string(dotted_path: str):
@@ -30,6 +33,9 @@ def import_string(dotted_path: str):
         module_path, class_name = dotted_path.rsplit(".", 1)
     except ValueError:
         raise ImportError(f"{dotted_path} doesn't look like a module path")
+
+    if not _VALID_DOTPATH_RE.match(module_path):
+        raise ImportError(f"Invalid module path {module_path!r}: must be a valid dotted Python module path")
 
     module = import_module(module_path)
 

@@ -19,11 +19,14 @@ from __future__ import annotations
 
 import functools
 import importlib
+import re
 from importlib import metadata
 
 from packaging.version import Version
 
 from airflow.providers.common.compat.sdk import AirflowOptionalProviderFeatureException
+
+_VALID_DOTPATH_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$")
 
 
 def require_provider_version(provider_name: str, provider_min_version: str):
@@ -76,7 +79,13 @@ def require_provider_version(provider_name: str, provider_min_version: str):
                     import_provider_name = provider_name.replace("apache-airflow-providers-", "").replace(
                         "-", "."
                     )
-                    provider_module = importlib.import_module(f"airflow.providers.{import_provider_name}")
+                    provider_module_path = f"airflow.providers.{import_provider_name}"
+                    if not _VALID_DOTPATH_RE.match(provider_module_path):
+                        raise ImportError(
+                            f"Invalid module path {provider_module_path!r}: "
+                            f"must be a valid dotted Python module path"
+                        )
+                    provider_module = importlib.import_module(provider_module_path)
 
                     provider_version = getattr(provider_module, "__version__")
 

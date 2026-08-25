@@ -362,7 +362,7 @@ def download_artifact_from_run_id(run_id: str, output_file: Path, github_reposit
 
     session = requests.Session()
     headers["Authorization"] = f"Bearer {github_token}"
-    artifact_response = requests.get(url, headers=headers)
+    artifact_response = requests.get(url, headers=headers, timeout=30)
 
     if artifact_response.status_code != 200:
         console_print(

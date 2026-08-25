@@ -458,7 +458,7 @@ class Variable(Base, LoggingMixin):
                         )
                         return None
                 except Exception:
-                    log.exception(
+                    log.warning(
                         "Unable to retrieve variable from secrets backend (%s). "
                         "Checking subsequent secrets backend.",
                         type(secrets_backend).__name__,
@@ -496,7 +496,7 @@ class Variable(Base, LoggingMixin):
                 # Authoritative deny — must NOT fall through to a less-restrictive backend.
                 raise
             except Exception:
-                log.exception(
+                log.warning(
                     "Unable to retrieve variable from secrets backend (%s). "
                     "Checking subsequent secrets backend.",
                     type(secrets_backend).__name__,

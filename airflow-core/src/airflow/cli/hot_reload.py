@@ -156,7 +156,7 @@ def _run_reloader(watch_paths: Sequence[str | Path]) -> None:
         # Restart the process by re-executing Python with the same arguments
         # Note: sys.argv is safe here as it comes from the original CLI invocation
         # and is only used in development mode for hot-reloading the same process
-        process = subprocess.Popen([sys.executable] + sys.argv)
+        process = subprocess.Popen([sys.executable] + sys.argv, shell=False)
         return process
 
     def signal_handler(signum, frame):

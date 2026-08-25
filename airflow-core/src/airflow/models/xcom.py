@@ -415,6 +415,7 @@ __compat_imports = {
 
 def __getattr__(name: str):
     import importlib
+    import re
     import warnings
 
     from airflow.utils.deprecation_tools import DeprecatedImportWarning
@@ -430,6 +431,9 @@ def __getattr__(name: str):
         DeprecatedImportWarning,
         stacklevel=2,
     )
+
+    if not re.match(r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$", modpath):
+        raise ImportError(f"Invalid module path {modpath!r}: must be a valid dotted Python module path")
 
     mod = importlib.import_module(modpath)
     value = getattr(mod, name)

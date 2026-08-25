@@ -217,7 +217,10 @@ def make_plugin_from_local_settings(pm: pluggy.PluginManager, module, names: set
             continue
 
         local_sig = inspect.signature(policy)
-        policy_sig = inspect.signature(globals()[name])
+        _module_globals = globals()
+        if name not in _module_globals:
+            continue
+        policy_sig = inspect.signature(_module_globals[name])
         # Decide whether the local settings function can be registered as-is or needs a shim. Pluggy
         # passes a hookimpl only the parameters it declares *without a default* (its `argnames`), by name.
         # Parameters with defaults go into `kwargnames` and are never routed, so an impl that writes

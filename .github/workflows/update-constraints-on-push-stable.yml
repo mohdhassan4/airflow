@@ -29,7 +29,6 @@ concurrency:
   cancel-in-progress: true
 env:
   GITHUB_REPOSITORY: ${{ github.repository }}
-  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   GITHUB_USERNAME: ${{ github.actor }}
   VERBOSE: "true"
 jobs:
@@ -71,6 +70,7 @@ jobs:
       - name: Selective checks
         id: selective-checks
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_LABELS: "[]"
           COMMIT_REF: "${{ github.sha }}"
           VERBOSE: "false"
