@@ -50,11 +50,19 @@ Create Date: 2026-08-03 12:00:00.000000
 
 from __future__ import annotations
 
+import re
 from datetime import datetime, timezone
 from textwrap import dedent
 
 import sqlalchemy as sa
 from alembic import context, op
+
+
+def _validate_identifier(name: str) -> str:
+    """Validate that a SQL identifier contains only safe characters."""
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
+        raise ValueError(f"Invalid SQL identifier: {name!r}")
+    return name
 
 # revision identifiers, used by Alembic.
 revision = "b2f1a9c7d4e0"
@@ -166,10 +174,11 @@ def downgrade():
         op.execute("DELETE FROM asset_dag_run_queue")
     else:
         conn = op.get_bind()
+        _staging_name = _validate_identifier(_STAGING)
         conn.execute(
             sa.text(
                 f"""
-                CREATE TABLE {_STAGING} AS
+                CREATE TABLE {_staging_name} AS
                 SELECT adrq.asset_id      AS asset_id,
                     adrq.target_dag_id AS target_dag_id,
                     MAX(ae.timestamp)  AS created_at

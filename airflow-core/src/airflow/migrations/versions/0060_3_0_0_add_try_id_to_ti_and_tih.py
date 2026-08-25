@@ -183,11 +183,13 @@ def downgrade():
         # Restore AUTO_INCREMENT and set next value to MAX(id)+1 to avoid id collisions
         conn = op.get_bind()
         result = conn.execute(sa.text("SELECT COALESCE(MAX(id), 0) + 1 FROM task_instance_history"))
-        next_id = result.scalar()
+        next_id = int(result.scalar())  # Validate as integer; DDL does not support bind params
+        if next_id < 0:
+            raise ValueError(f"Invalid AUTO_INCREMENT value: {next_id}")
         op.execute(
             sa.text(
-                f"ALTER TABLE task_instance_history "
-                f"MODIFY COLUMN id INTEGER NOT NULL AUTO_INCREMENT, "
+                "ALTER TABLE task_instance_history "
+                "MODIFY COLUMN id INTEGER NOT NULL AUTO_INCREMENT, "
                 f"AUTO_INCREMENT = {next_id}"
             )
         )

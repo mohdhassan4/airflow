@@ -104,12 +104,14 @@ def apply_regex_query_timeout(session: Session) -> Generator[None, None, None]:
             )
     elif dialect_name == "mysql":
         previous = session.execute(text("SELECT @@SESSION.max_execution_time")).scalar()
-        session.execute(text(f"SET SESSION max_execution_time = {timeout_ms}"))
+        session.execute(text("SET SESSION max_execution_time = :val").bindparams(val=timeout_ms))
         try:
             yield
         finally:
             # Restore the previous value so a global max_execution_time is preserved.
-            session.execute(text(f"SET SESSION max_execution_time = {int(previous or 0)}"))
+            session.execute(
+                text("SET SESSION max_execution_time = :val").bindparams(val=int(previous or 0))
+            )
     else:
         yield
 
@@ -608,10 +610,16 @@ def with_db_lock_timeout(session: Session, lock_timeout: int = 30) -> Generator[
 
     if dialect_name == "postgresql":
         # SET LOCAL applies only to the current transaction and resets on COMMIT/ROLLBACK.
-        session.execute(text(f"SET LOCAL lock_timeout = '{lock_timeout}s'"))
+        session.execute(
+            text("SELECT set_config('lock_timeout', :timeout, true)").bindparams(
+                timeout=f"{lock_timeout}s"
+            )
+        )
     elif dialect_name == "mysql":
         old_mysql_timeout = session.execute(text("SELECT @@SESSION.innodb_lock_wait_timeout")).scalar()
-        session.execute(text(f"SET SESSION innodb_lock_wait_timeout = {lock_timeout}"))
+        session.execute(
+            text("SET SESSION innodb_lock_wait_timeout = :val").bindparams(val=int(lock_timeout))
+        )
     else:
         log.debug(
             "Database lock timeout is not supported for dialect '%s'. "
@@ -624,7 +632,9 @@ def with_db_lock_timeout(session: Session, lock_timeout: int = 30) -> Generator[
         yield
     finally:
         if dialect_name == "mysql" and old_mysql_timeout is not None:
-            session.execute(text(f"SET SESSION innodb_lock_wait_timeout = {old_mysql_timeout}"))
+            session.execute(
+                text("SET SESSION innodb_lock_wait_timeout = :val").bindparams(val=int(old_mysql_timeout))
+            )
 
 
 class CommitProhibitorGuard:

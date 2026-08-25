@@ -415,10 +415,14 @@ class TestApplyRegexQueryTimeout:
             with apply_regex_query_timeout(session):
                 # Capture-then-set on enter (5 seconds -> 5000 ms).
                 assert session.execute.call_count == 2
-                assert "max_execution_time = 5000" in str(session.execute.call_args.args[0])
+                set_stmt = session.execute.call_args_list[1].args[0]
+                assert "max_execution_time" in str(set_stmt)
+                assert set_stmt.compile().params == {"val": 5000}
         # Restored on exit to the previous value, so a global limit is preserved.
         assert session.execute.call_count == 3
-        assert "max_execution_time = 1000" in str(session.execute.call_args.args[0])
+        restore_stmt = session.execute.call_args_list[2].args[0]
+        assert "max_execution_time" in str(restore_stmt)
+        assert restore_stmt.compile().params == {"val": 1000}
 
     def test_fractional_seconds_are_converted_to_milliseconds(self):
         session = self._mock_session("postgresql")
