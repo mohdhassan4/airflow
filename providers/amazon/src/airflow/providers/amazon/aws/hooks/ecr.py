@@ -52,7 +52,7 @@ class EcrCredentials:
     def __post_init__(self):
         """Initialize the `Ecr` credentials object."""
         mask_secret(self.password)
-        logger.debug("Credentials to Amazon ECR %r expires at %s.", self.proxy_endpoint, self.expires_at)
+        logger.debug("Credentials to Amazon ECR expires at %s.", self.expires_at)
 
     @property
     def registry(self) -> str:

@@ -159,7 +159,7 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
         try:
             payload: dict[str, Any] = await self._get_token_validator().avalidated_claims(token)
         except InvalidTokenError as e:
-            log.error("JWT token is not valid: %s", e)
+            log.error("JWT token is not valid: %s", type(e).__name__)
             raise e
 
         if (jti := payload.get("jti")) and RevokedToken.is_revoked(jti):
@@ -168,7 +168,7 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
         try:
             return self.deserialize_user(payload)
         except (ValueError, KeyError) as e:
-            log.error("Couldn't deserialize user from token, JWT token is not valid: %s", e)
+            log.error("Couldn't deserialize user from token, JWT token is not valid: %s", type(e).__name__)
             raise InvalidTokenError(str(e))
 
     def get_fastapi_middlewares(self) -> list[tuple[_MiddlewareFactory[Any], dict[str, Any]]]:

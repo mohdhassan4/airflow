@@ -120,10 +120,8 @@ class JWTGenerator:
 
         # If the token has expired or doesn't exist, regenerate the token.
         if self.token is None or self.renew_time <= now:
-            logger.info(
-                "Generating a new token because the present time (%s) is later than the renewal time (%s)",
-                now,
-                self.renew_time,
+            logger.debug(
+                "Generating a new token because the present time is later than the renewal time",
             )
             # Calculate the next time we need to renew the token.
             self.renew_time = now + self.renewal_delay

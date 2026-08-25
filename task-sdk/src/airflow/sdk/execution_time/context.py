@@ -251,7 +251,6 @@ def _get_connection(conn_id: str) -> Connection:
                 "Unable to retrieve connection from secrets backend (%s). "
                 "Checking subsequent secrets backend.",
                 type(secrets_backend).__name__,
-                exc_info=True,
             )
 
     # If no backend found the connection, raise an error
@@ -309,7 +308,6 @@ async def _async_get_connection(conn_id: str) -> Connection:
                 "Unable to retrieve connection from secrets backend (%s). "
                 "Checking subsequent secrets backend.",
                 type(secrets_backend).__name__,
-                exc_info=True,
             )
 
     # If no backend found the connection, raise an error
@@ -360,7 +358,7 @@ def _get_variable(key: str, deserialize_json: bool) -> Any:
             # Authoritative deny — must NOT fall through to a less-restrictive backend.
             raise
         except Exception:
-            log.exception(
+            log.warning(
                 "Unable to retrieve variable from secrets backend (%s). Checking subsequent secrets backend.",
                 type(secrets_backend).__name__,
             )
@@ -428,7 +426,7 @@ def _set_variable(key: str, value: Any, description: str | None = None, serializ
                     _backend_name,
                 )
         except Exception:
-            log.exception(
+            log.warning(
                 "Unable to retrieve variable from secrets backend (%s). Checking subsequent secrets backend.",
                 type(secrets_backend).__name__,
             )
