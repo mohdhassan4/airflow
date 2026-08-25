@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import os
+import re
 import signal
 import sys
 import time
@@ -73,6 +74,8 @@ if TYPE_CHECKING:
 __all__ = ["CallbackSubprocess", "supervise_callback"]
 
 log: FilteringBoundLogger = structlog.get_logger(logger_name="callback_supervisor")
+
+_VALID_DOTPATH_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$")
 
 
 # The set of messages that a callback subprocess can send to the supervisor.
@@ -135,6 +138,8 @@ def execute_callback(
             module = module_from_spec(spec)
             spec.loader.exec_module(module)
         else:
+            if not _VALID_DOTPATH_RE.match(module_path):
+                return False, f"Invalid module path {module_path!r}"
             module = import_module(module_path)
         callback_callable = getattr(module, function_name)
 

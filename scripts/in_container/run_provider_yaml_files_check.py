@@ -25,6 +25,7 @@ import json
 import os
 import pathlib
 import platform
+import re
 import subprocess
 import sys
 import textwrap
@@ -54,6 +55,8 @@ from airflow.providers_manager import ProvidersManager
 # this script runs inside Breeze; resolve it relative to this file.
 sys.path.insert(0, str(pathlib.Path(__file__).parent.parent / "ci" / "prek"))
 from check_provider_conn_fields import check_conn_fields_for_entry
+
+_VALID_DOTPATH_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$")
 
 # Those are deprecated modules that contain removed Hooks/Sensors/Operators that we left in the code
 # so that users can get a very specific error message when they try to use them.
@@ -247,6 +250,11 @@ def check_if_object_exist(
     try:
         if object_type == ObjectType.CLASS:
             module_name, class_name = object_name.rsplit(".", maxsplit=1)
+            if not _VALID_DOTPATH_RE.match(module_name):
+                errors.append(
+                    f"Invalid module path `{module_name}` in {resource_type} list in {yaml_file_path}."
+                )
+                return num_errors + 1
             with warnings.catch_warnings(record=True) as w:
                 the_class = getattr(importlib.import_module(module_name), class_name)
             for warn in w:
@@ -267,6 +275,11 @@ def check_if_object_exist(
             if the_class and inspect.isclass(the_class):
                 return num_errors
         elif object_type == ObjectType.MODULE:
+            if not _VALID_DOTPATH_RE.match(object_name):
+                errors.append(
+                    f"Invalid module path `{object_name}` in {resource_type} list in {yaml_file_path}."
+                )
+                return num_errors + 1
             with warnings.catch_warnings(record=True) as w:
                 module = importlib.import_module(object_name)
             for warn in w:
@@ -580,6 +593,8 @@ def _get_widget_keys(hook_class_name: str) -> set[str] | None:
     """
     try:
         module_name, class_name = hook_class_name.rsplit(".", maxsplit=1)
+        if not _VALID_DOTPATH_RE.match(module_name):
+            return None
         with warnings.catch_warnings(record=True):
             hook_class = getattr(importlib.import_module(module_name), class_name)
     except (ImportError, AirflowOptionalProviderFeatureException, AttributeError):
@@ -618,6 +633,8 @@ def check_hook_classes_with_conn_type_are_registered(yaml_files: dict[str, dict]
             mod for entry in provider_data.get("hooks", []) for mod in entry.get("python-modules", [])
         ]
         for module_name in hook_modules:
+            if not _VALID_DOTPATH_RE.match(module_name):
+                continue
             try:
                 with warnings.catch_warnings(record=True):
                     module = importlib.import_module(module_name)
@@ -779,6 +796,9 @@ def check_all_provider_classes_are_registered(yaml_files: dict[str, dict]) -> tu
                 continue
 
             if module_name in DEPRECATED_MODULES:
+                continue
+
+            if not _VALID_DOTPATH_RE.match(module_name):
                 continue
 
             is_registered = module_name in registered_modules

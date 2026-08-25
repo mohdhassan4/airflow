@@ -25,6 +25,9 @@ to handle import fallbacks between Airflow 3.x and 2.x.
 from __future__ import annotations
 
 import importlib
+import re
+
+_VALID_DOTPATH_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$")
 
 
 def create_module_getattr(
@@ -74,6 +77,8 @@ def create_module_getattr(
 
             module_error: ImportError | ModuleNotFoundError | None = None
             for module_path in paths:
+                if not _VALID_DOTPATH_RE.match(module_path):
+                    continue
                 try:
                     return importlib.import_module(module_path)
                 except (ImportError, ModuleNotFoundError) as e:

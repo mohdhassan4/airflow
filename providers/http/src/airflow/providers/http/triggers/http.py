@@ -20,6 +20,7 @@ import asyncio
 import base64
 import importlib
 import inspect
+import re
 import sys
 from collections.abc import AsyncIterator
 from importlib import import_module
@@ -41,6 +42,8 @@ if AIRFLOW_V_3_0_PLUS:
 else:
     from airflow.triggers.base import BaseTrigger as BaseEventTrigger  # type: ignore
 
+_VALID_DOTPATH_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$")
+
 if TYPE_CHECKING:
     from aiohttp.client_reqrep import ClientResponse
 
@@ -57,6 +60,8 @@ def deserialize_auth_type(path: str | None) -> type | None:
     if path is None:
         return None
     module_path, cls_name = path.rsplit(".", 1)
+    if not _VALID_DOTPATH_RE.match(module_path):
+        raise ImportError(f"Invalid module path {module_path!r}: must be a valid dotted Python module path")
     return getattr(import_module(module_path), cls_name)
 
 

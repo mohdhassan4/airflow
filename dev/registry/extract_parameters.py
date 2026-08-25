@@ -62,6 +62,8 @@ from registry_tools.types import (
     MODULE_LEVEL_SECTIONS,
 )
 
+_VALID_DOTPATH_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$")
+
 AIRFLOW_ROOT = Path(__file__).parent.parent.parent
 SCRIPT_DIR = Path(__file__).parent
 PROVIDERS_DIR = AIRFLOW_ROOT / "providers"
@@ -310,6 +312,9 @@ def import_symbol(import_path: str) -> object | None:
         return None
 
     module_path, symbol_name = parts
+    if not _VALID_DOTPATH_RE.match(module_path):
+        print(f"  WARN invalid module path {module_path!r}")
+        return None
     try:
         module = importlib.import_module(module_path)
         return getattr(module, symbol_name, None)
@@ -341,6 +346,9 @@ def load_base_classes() -> dict[str, type]:
     base_classes: dict[str, type] = {}
     for type_name, import_path in BASE_CLASS_IMPORTS:
         module_path, class_name = import_path.rsplit(".", 1)
+        if not _VALID_DOTPATH_RE.match(module_path):
+            log.warning("Invalid module path %s for base class %s", module_path, import_path)
+            continue
         try:
             mod = importlib.import_module(module_path)
             base_classes[type_name] = getattr(mod, class_name)
@@ -444,6 +452,9 @@ def _resolve_dotted_path(class_path: str) -> tuple[str, str, object] | None:
     if len(parts) != 2:
         return None
     module_path, name = parts
+    if not _VALID_DOTPATH_RE.match(module_path):
+        log.warning("Invalid module path %s in %s", module_path, class_path)
+        return None
     try:
         mod = importlib.import_module(module_path)
         obj = getattr(mod, name, None)
@@ -541,6 +552,9 @@ def discover_classes_from_provider(
             integration = group.get("integration-name", "")
             category = get_category(integration)
             for module_path in group.get("python-modules", []):
+                if not _VALID_DOTPATH_RE.match(module_path):
+                    log.warning("Skipping invalid module path %s", module_path)
+                    continue
                 try:
                     mod = importlib.import_module(module_path)
                 except Exception:
@@ -578,6 +592,9 @@ def discover_classes_from_provider(
         transfer_desc = f"Transfer from {source} to {target}" if source and target else None
         category = get_category(source) if source else ""
 
+        if not _VALID_DOTPATH_RE.match(module_path):
+            log.warning("Skipping invalid module path %s", module_path)
+            continue
         try:
             mod = importlib.import_module(module_path)
         except Exception:

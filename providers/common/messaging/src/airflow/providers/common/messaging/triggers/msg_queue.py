@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import importlib
+import re
 import warnings
 from collections.abc import AsyncIterator
 from functools import cached_property
@@ -27,12 +28,16 @@ from airflow.exceptions import AirflowProviderDeprecationWarning
 from airflow.providers_manager import ProvidersManager
 from airflow.triggers.base import BaseEventTrigger, TriggerEvent
 
+_VALID_DOTPATH_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$")
+
 providers_manager = ProvidersManager()
 providers_manager.initialize_providers_queues()
 
 
 def create_class_by_name(name: str):
     module_name, class_name = name.rsplit(".", 1)
+    if not _VALID_DOTPATH_RE.match(module_name):
+        raise ImportError(f"Invalid module path {module_name!r}: must be a valid dotted Python module path")
     module = importlib.import_module(module_name)
     return getattr(module, class_name)
 

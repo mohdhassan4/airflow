@@ -23,6 +23,7 @@ import importlib
 import json
 import logging
 import os
+import re
 import textwrap
 from contextlib import redirect_stdout
 from typing import TYPE_CHECKING, Protocol, cast
@@ -69,6 +70,8 @@ if TYPE_CHECKING:
     CreateIfNecessary = Literal[False, "db", "memory"]
 
 log = logging.getLogger(__name__)
+
+_VALID_DOTPATH_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$")
 
 
 def _generate_temporary_run_id() -> str:
@@ -325,7 +328,7 @@ class _SupportedDebugger(Protocol):
     def set_trace(self) -> None: ...
 
 
-SUPPORTED_DEBUGGER_MODULES = [
+SUPPORTED_DEBUGGER_MODULES: list[str] = [
     "pudb",
     "web_pdb",
     "pdbr",
@@ -350,6 +353,8 @@ def _guess_debugger() -> _SupportedDebugger:
     """
     exc: Exception
     for mod_name in SUPPORTED_DEBUGGER_MODULES:
+        if not _VALID_DOTPATH_RE.match(mod_name):
+            continue
         try:
             return cast("_SupportedDebugger", importlib.import_module(mod_name))
         except ImportError as e:

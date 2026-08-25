@@ -40,6 +40,8 @@ from airflow.secrets import BaseSecretsBackend
 
 console = Console(width=400, color_system="standard")
 
+_VALID_DOTPATH_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$")
+
 AIRFLOW_ROOT_PATH = Path(__file__).parents[2].resolve()
 GENERATED_PROVIDERS_DEPENDENCIES_FILE = AIRFLOW_ROOT_PATH / "generated" / "provider_dependencies.json"
 ALL_DEPENDENCIES = json.loads(GENERATED_PROVIDERS_DEPENDENCIES_FILE.read_text())
@@ -196,6 +198,8 @@ def import_all_classes(
                 if package_to_print not in printed_packages:
                     printed_packages.add(package_to_print)
                     console.print(f"Importing package: {package_to_print}")
+            if not _VALID_DOTPATH_RE.match(modinfo.name):
+                continue
             try:
                 with warnings.catch_warnings(record=True):
                     warnings.filterwarnings("always", category=DeprecationWarning)
@@ -432,6 +436,8 @@ def find_all_entities(
     wrong_entities: list[tuple[type, str]] = []
     for imported_name in imported_classes:
         module, class_name = imported_name.rsplit(".", maxsplit=1)
+        if not _VALID_DOTPATH_RE.match(module):
+            continue
         the_class = getattr(importlib.import_module(module), class_name)
         if (
             is_class(the_class=the_class)

@@ -27,6 +27,7 @@ import gc
 import logging
 import math
 import os
+import re
 import subprocess
 import sys
 import traceback
@@ -146,6 +147,10 @@ def create_celery_app(team_conf: ExecutorConf | AirflowConfigParser) -> Celery:
     configured_path = team_conf.get("celery", "celery_config_options", fallback=None)
     if configured_path:
         module_path, _, attr_name = configured_path.rpartition(".")
+        if not re.match(r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$", module_path):
+            raise ImportError(
+                f"Invalid module path {module_path!r}: must be a valid dotted Python module path"
+            )
         user_config = getattr(import_module(module_path), attr_name)
         if user_config is not DEFAULT_CELERY_CONFIG and isinstance(user_config, dict):
             config.update(user_config)

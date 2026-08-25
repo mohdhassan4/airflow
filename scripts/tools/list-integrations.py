@@ -21,6 +21,7 @@ import argparse
 import inspect
 import os
 import pkgutil
+import re
 import sys
 from importlib import import_module
 from pathlib import Path
@@ -29,6 +30,8 @@ import airflow
 from airflow.models.baseoperator import BaseOperator
 from airflow.sdk import BaseHook
 from airflow.secrets import BaseSecretsBackend
+
+_VALID_DOTPATH_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$")
 from airflow.sensors.base import BaseSensorOperator
 
 program = f"./{__file__}" if not __file__.startswith("./") else __file__
@@ -51,6 +54,8 @@ def _find_clazzes(directory, base_class):
         relative_path = os.path.relpath(module_finder.path, AIRFLOW_ROOT)
         package_name = relative_path.replace("/", ".")
         full_module_name = package_name + "." + name
+        if not _VALID_DOTPATH_RE.match(full_module_name):
+            continue
         try:
             mod = import_module(full_module_name)
         except ModuleNotFoundError:

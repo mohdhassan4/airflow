@@ -25,6 +25,7 @@ import importlib.util
 import inspect
 import logging
 import os
+import re
 import sys
 import types
 from pathlib import Path
@@ -41,6 +42,8 @@ if TYPE_CHECKING:
     from ..listeners.listener import ListenerManager
 
 log = logging.getLogger(__name__)
+
+_VALID_DOTPATH_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$")
 
 
 class AirflowPluginSource:
@@ -239,6 +242,10 @@ def _load_plugins_from_plugin_directory(
         if not example_plugins_module:
             raise ValueError("example_plugins_module is required when load_examples is True")
         log.debug("Note: Loading plugins from examples as well: %s", plugins_folder)
+        if not _VALID_DOTPATH_RE.match(example_plugins_module):
+            raise ValueError(
+                f"Invalid module path {example_plugins_module!r}: must be a valid dotted Python module path"
+            )
         example_plugins = importlib.import_module(example_plugins_module)
         example_plugins_folder = next(iter(example_plugins.__path__))
         example_files = find_path_from_directory(example_plugins_folder, ".airflowignore")

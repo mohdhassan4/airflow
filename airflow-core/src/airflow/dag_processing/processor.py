@@ -20,6 +20,7 @@ import contextlib
 import importlib
 import logging
 import os
+import re
 import traceback
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -199,6 +200,9 @@ def _pre_import_airflow_modules(file_path: str, log: FilteringBoundLogger) -> No
         return
 
     for module in iter_airflow_imports(file_path):
+        if not re.match(r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$", module):
+            log.warning("Skipping invalid module path '%s' found in %s", module, file_path)
+            continue
         try:
             importlib.import_module(module)
         except Exception as e:

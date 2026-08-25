@@ -18,11 +18,14 @@
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Callable, Generator
 from importlib import import_module
 from typing import TYPE_CHECKING, Any, Protocol, TypeAlias, runtime_checkable
 
 import structlog
+
+_VALID_DOTPATH_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$")
 
 LogMessages: TypeAlias = list[str]
 """The legacy format of log messages before 3.0.4"""
@@ -109,6 +112,8 @@ def discover_remote_log_handler(
             return None, None
 
         modpath = logging_class_path.rsplit(".", 1)[0]
+        if not _VALID_DOTPATH_RE.match(modpath):
+            return None, None
         mod = import_module(modpath)
 
         # Load remote logging configuration from the custom module

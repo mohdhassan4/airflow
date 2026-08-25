@@ -18,9 +18,12 @@ from __future__ import annotations
 
 import functools
 import importlib
+import re
 import sys
 import warnings
 from types import ModuleType
+
+_VALID_DOTPATH_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$")
 
 
 class DeprecatedImportWarning(FutureWarning):
@@ -80,6 +83,8 @@ def getattr_with_deprecation(
 
     # Import and return the target attribute
     new_module, new_class_name = target_class_full_name.rsplit(".", 1)
+    if not _VALID_DOTPATH_RE.match(new_module):
+        raise ImportError(f"Invalid module path {new_module!r}: must be a valid dotted Python module path")
     try:
         return getattr(importlib.import_module(new_module), new_class_name)
     except ImportError as e:

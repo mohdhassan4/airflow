@@ -17,15 +17,19 @@
 from __future__ import annotations
 
 import ast
+import importlib
 import importlib.util
 import inspect
 import itertools
 import pathlib
+import re
 import sys
 import warnings
 
 import yaml
 from rich.console import Console
+
+_VALID_DOTPATH_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$")
 
 try:
     from yaml import CSafeLoader as SafeLoader
@@ -144,6 +148,9 @@ def iter_check_template_fields(module: str):
     2. It then filters and selects classes related to operators or sensors by checking if the class name ends with "Operator" or "Sensor."
     3. For each operator class, it validates the template fields by inspecting the class instance fields.
     """
+    if not _VALID_DOTPATH_RE.match(module):
+        errors.append(f"{module}: Invalid module path")
+        return
     with warnings.catch_warnings(record=True):
         imported_module = importlib.import_module(module)
         classes = inspect.getmembers(imported_module, inspect.isclass)

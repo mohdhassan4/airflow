@@ -21,9 +21,12 @@
 from __future__ import annotations
 
 import importlib
+import re
 import warnings
 
 from airflow.utils.deprecation_tools import DeprecatedImportWarning
+
+_VALID_DOTPATH_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$")
 
 
 def __getattr__(name: str):
@@ -34,7 +37,10 @@ def __getattr__(name: str):
         DeprecatedImportWarning,
         stacklevel=2,
     )
+    module_path = f"airflow.sdk.serde.serializers.{name}"
+    if not _VALID_DOTPATH_RE.match(module_path):
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
     try:
-        return importlib.import_module(f"airflow.sdk.serde.serializers.{name}")
+        return importlib.import_module(module_path)
     except ModuleNotFoundError:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
