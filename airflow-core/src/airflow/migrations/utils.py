@@ -17,7 +17,17 @@
 from __future__ import annotations
 
 import contextlib
+import re
 from contextlib import contextmanager
+
+_IDENTIFIER_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*$")
+
+
+def validate_sql_identifier(name: str) -> str:
+    """Validate that a string is a safe SQL identifier (alphanumeric + underscore only)."""
+    if not _IDENTIFIER_RE.match(name):
+        raise ValueError(f"Invalid SQL identifier: {name!r}")
+    return name
 
 
 @contextmanager
@@ -32,6 +42,8 @@ def disable_sqlite_fkeys(op):
 
 def mysql_drop_foreignkey_if_exists(constraint_name, table_name, op):
     """Older Mysql versions do not support DROP FOREIGN KEY IF EXISTS."""
+    table_name = validate_sql_identifier(table_name)
+    constraint_name = validate_sql_identifier(constraint_name)
     op.execute(f"""
     CREATE PROCEDURE DropForeignKeyIfExists()
     BEGIN

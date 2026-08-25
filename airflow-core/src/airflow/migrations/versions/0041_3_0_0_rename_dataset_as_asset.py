@@ -32,7 +32,7 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy import text
 
-from airflow.migrations.utils import mysql_drop_foreignkey_if_exists
+from airflow.migrations.utils import mysql_drop_foreignkey_if_exists, validate_sql_identifier
 
 # revision identifiers, used by Alembic.
 revision = "05234396c6fc"
@@ -82,6 +82,9 @@ def _rename_pk_constraint_unknown(
     new_name: str,
     columns: list[str],
 ) -> None:
+    table_name = validate_sql_identifier(table_name)
+    original_name = validate_sql_identifier(original_name)
+    alternative_name = validate_sql_identifier(alternative_name)
     dialect = op.get_bind().dialect.name
     if dialect == "postgresql":
         op.execute(f"ALTER TABLE {table_name} DROP CONSTRAINT IF EXISTS {original_name}")
@@ -100,6 +103,8 @@ def _rename_pk_constraint(
 
 
 def _drop_fkey_if_exists(table, constraint_name):
+    table = validate_sql_identifier(table)
+    constraint_name = validate_sql_identifier(constraint_name)
     conn = op.get_bind()
     dialect_name = conn.dialect.name
 

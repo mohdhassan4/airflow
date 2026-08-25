@@ -120,8 +120,10 @@ def tutorial_objectstorage():
         conn = duckdb.connect(database=":memory:")
         conn.register_filesystem(path.fs)
         s3_path = path.path
+        parquet_uri = f"{path.protocol}://{s3_path}"
         conn.execute(
-            f"CREATE OR REPLACE TABLE airquality_urban AS SELECT * FROM read_parquet('{path.protocol}://{s3_path}')"
+            "CREATE OR REPLACE TABLE airquality_urban AS SELECT * FROM read_parquet(?)",
+            [parquet_uri],
         )
 
         df2 = conn.execute("SELECT * FROM airquality_urban").fetchdf()

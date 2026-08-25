@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import math
+import re
 import warnings
 from collections.abc import Iterable, Mapping
 from datetime import datetime
@@ -343,11 +344,17 @@ class OracleHook(DbApiHook):
         except ImportError:
             np = None  # type: ignore
 
+        # Validate table name to prevent SQL injection
+        if not re.match(r"^[a-zA-Z_][a-zA-Z0-9_.]*$", table):
+            raise ValueError(f"Invalid table name: {table!r}")
         if target_fields:
-            target_fields = ", ".join(target_fields)
-            target_fields = f"({target_fields})"
+            for field in target_fields:
+                if not re.match(r"^[a-zA-Z_][a-zA-Z0-9_]*$", field):
+                    raise ValueError(f"Invalid field name: {field!r}")
+            target_fields_str = ", ".join(target_fields)
+            target_fields_str = f"({target_fields_str})"
         else:
-            target_fields = ""
+            target_fields_str = ""
         conn = self.get_conn()
         if self.supports_autocommit:
             self.set_autocommit(conn, False)
@@ -356,21 +363,28 @@ class OracleHook(DbApiHook):
         sql = None  # not generated unless we actually process at least one chunk
         for row in rows:
             i += 1
-            lst = []
-            for cell in row:
-                if isinstance(cell, str):
-                    lst.append("'" + str(cell).replace("'", "''") + "'")
-                elif cell is None or isinstance(cell, float) and math.isnan(cell):  # coerce numpy NaN to NULL
-                    lst.append("NULL")
+            params = {}
+            placeholders = []
+            for idx, cell in enumerate(row):
+                param_name = f"p{idx}"
+                if cell is None or isinstance(cell, float) and math.isnan(cell):
+                    placeholders.append("NULL")
                 elif np and isinstance(cell, np.datetime64):
-                    lst.append(f"'{cell}'")
+                    params[param_name] = str(cell)
+                    placeholders.append(f":{param_name}")
                 elif isinstance(cell, datetime):
-                    lst.append(f"to_date('{cell:%Y-%m-%d %H:%M:%S}','YYYY-MM-DD HH24:MI:SS')")
+                    params[param_name] = cell.strftime("%Y-%m-%d %H:%M:%S")
+                    placeholders.append(
+                        f"to_date(:{param_name},'YYYY-MM-DD HH24:MI:SS')"
+                    )
                 else:
-                    lst.append(str(cell))
-            values = tuple(lst)
-            sql = f"INSERT /*+ APPEND */ INTO {table} {target_fields} VALUES ({','.join(values)})"
-            cur.execute(sql)
+                    params[param_name] = cell
+                    placeholders.append(f":{param_name}")
+            sql = (
+                f"INSERT /*+ APPEND */ INTO {table} {target_fields_str}"
+                f" VALUES ({','.join(placeholders)})"
+            )
+            cur.execute(sql, params)
             if i % commit_every == 0:
                 conn.commit()
                 self.log.info("Loaded %s into %s rows so far", i, table)

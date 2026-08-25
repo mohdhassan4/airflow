@@ -35,6 +35,7 @@ from alembic import context, op
 from sqlalchemy import text
 
 from airflow.migrations.db_types import TIMESTAMP
+from airflow.migrations.utils import validate_sql_identifier
 
 # revision identifiers, used by Alembic.
 revision = "1cdc775ca98f"
@@ -84,7 +85,9 @@ def _move_offending_dagruns():
 
     # Copy offending data to a new table. This can be done directly in Postgres
     # and SQLite with create-from-select; MySQL needs a special case.
-    offending_table_name = f"{AIRFLOW_MOVED_TABLE_PREFIX}__3_0_0__offending_dag_run"
+    offending_table_name = validate_sql_identifier(
+        f"{AIRFLOW_MOVED_TABLE_PREFIX}__3_0_0__offending_dag_run"
+    )
     if conn.dialect.name == "mysql":
         op.execute(f"create table {offending_table_name} like dag_run")
         op.execute(f"insert into {offending_table_name} {select_null_logical_date_query}")
@@ -96,7 +99,10 @@ def _move_offending_dagruns():
     # themselves after review.
     if offline:
         op.execute(f"-- TODO: DAG runs unable to be downgraded are moved to {offending_table_name}.")
-        op.execute(f"-- TODO: Table {offending_table_name} can be removed after contained data are reviewed.")
+        op.execute(
+            f"-- TODO: Table {offending_table_name} can be removed"
+            " after contained data are reviewed."
+        )
 
     # Remove offending rows so we can continue downgrade.
     op.execute("delete from dag_run where logical_date is null")

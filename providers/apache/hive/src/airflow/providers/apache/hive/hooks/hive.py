@@ -954,7 +954,10 @@ class HiveServer2Hook(DbApiHook):
                 env_context = get_context_from_env_var()
                 if hive_conf:
                     env_context.update(hive_conf)
+                _identifier_re = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_.:-]*$")
                 for k, v in env_context.items():
+                    if not _identifier_re.match(k) or not _identifier_re.match(str(v)):
+                        raise ValueError(f"Invalid Hive SET parameter: {k}={v}")
                     cur.execute(f"set {k}={v}")
 
             for statement in sql:

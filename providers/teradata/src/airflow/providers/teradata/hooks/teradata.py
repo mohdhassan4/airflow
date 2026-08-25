@@ -168,6 +168,11 @@ class TeradataHook(DbApiHook):
         """Set SESSION Query Band for each connection session."""
         try:
             query_band_text = _handle_user_query_band_text(query_band_text)
+            # Validate query band text to prevent SQL injection via embedded quotes
+            if "'" in query_band_text or "\\" in query_band_text:
+                raise ValueError(
+                    f"Invalid characters in query band text: {query_band_text!r}"
+                )
             set_query_band_sql = f"SET QUERY_BAND='{query_band_text}' FOR SESSION"
             with teradata_conn.cursor() as cur:
                 cur.execute(set_query_band_sql)

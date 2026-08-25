@@ -30,7 +30,7 @@ from __future__ import annotations
 import sqlalchemy as sa
 from alembic import op
 
-from airflow.migrations.utils import mysql_drop_foreignkey_if_exists
+from airflow.migrations.utils import mysql_drop_foreignkey_if_exists, validate_sql_identifier
 from airflow.models import ID_LEN
 from airflow.utils.sqlalchemy import UtcDateTime
 
@@ -45,6 +45,11 @@ airflow_version = "2.10.3"
 def mysql_create_foreignkey_if_not_exists(
     constraint_name, table_name, column_name, ref_table, ref_column, op
 ):
+    constraint_name = validate_sql_identifier(constraint_name)
+    table_name = validate_sql_identifier(table_name)
+    column_name = validate_sql_identifier(column_name)
+    ref_table = validate_sql_identifier(ref_table)
+    ref_column = validate_sql_identifier(ref_column)
     op.execute(f"""
     CREATE PROCEDURE create_foreign_key_if_not_exists()
     BEGIN
@@ -73,6 +78,11 @@ def mysql_create_foreignkey_if_not_exists(
 def postgres_create_foreignkey_if_not_exists(
     constraint_name, table_name, column_name, ref_table, ref_column, op
 ):
+    constraint_name = validate_sql_identifier(constraint_name)
+    table_name = validate_sql_identifier(table_name)
+    column_name = validate_sql_identifier(column_name)
+    ref_table = validate_sql_identifier(ref_table)
+    ref_column = validate_sql_identifier(ref_column)
     op.execute(f"""
         DO $$
         BEGIN
