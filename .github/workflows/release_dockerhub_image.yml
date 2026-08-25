@@ -38,7 +38,6 @@ concurrency:
   group: ${{ github.event.inputs.airflowVersion }}
   cancel-in-progress: true
 env:
-  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   VERBOSE: true
 jobs:
   build-info:
@@ -104,6 +103,7 @@ jobs:
       - name: Selective checks
         id: selective-checks
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERBOSE: "false"
           GITHUB_CONTEXT_INPUT: "${{ runner.temp }}/github_context.json"
         run: breeze ci selective-check 2>> ${GITHUB_OUTPUT}
