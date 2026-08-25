@@ -53,7 +53,7 @@ class NotepadOperator(BaseOperator):
         tmp_file = Path(gettempdir()) / "airflow_test.txt"
         with open(tmp_file, "w", encoding="utf8") as textfile:
             textfile.write(self.text)
-        check_call(["notepad.exe", tmp_file])
+        check_call(["notepad.exe", str(tmp_file)], shell=False)
         with open(tmp_file, encoding="utf8") as textfile:
             return textfile.read()
 

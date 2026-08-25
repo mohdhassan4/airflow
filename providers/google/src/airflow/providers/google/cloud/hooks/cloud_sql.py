@@ -759,7 +759,11 @@ class CloudSqlProxyRunner(LoggingMixin):
         command_to_run = [self.sql_proxy_path]
         command_to_run.extend(["--version"])
         command_to_run.extend(self._get_credential_parameters())
-        result = subprocess.check_output(command_to_run).decode("utf-8")
+        # Validate no null bytes or newlines in command arguments
+        for arg in command_to_run:
+            if "\x00" in str(arg) or "\n" in str(arg):
+                raise ValueError(f"Invalid character in command argument: {arg!r}")
+        result = subprocess.check_output(command_to_run, shell=False).decode("utf-8")
         matched = re.search("[Vv]ersion (.*?);", result)
         if matched:
             return matched.group(1)

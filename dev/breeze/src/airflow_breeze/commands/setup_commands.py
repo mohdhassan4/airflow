@@ -150,9 +150,13 @@ def autocomplete(force: bool):
                         destination_file.write(line)
         else:
             # Include steps for powershell
-            subprocess.check_call(["powershell", "Set-ExecutionPolicy Unrestricted -Scope CurrentUser"])
+            subprocess.check_call(
+                ["powershell", "Set-ExecutionPolicy Unrestricted -Scope CurrentUser"], shell=False
+            )
             script_path = (
-                subprocess.check_output(["powershell", "-NoProfile", "echo $profile"]).decode("utf-8").strip()
+                subprocess.check_output(
+                    ["powershell", "-NoProfile", "echo $profile"], shell=False
+                ).decode("utf-8").strip()
             )
             command_to_execute = f". {autocomplete_path}"
             write_to_shell(command_to_execute=command_to_execute, script_path=script_path, force_setup=force)

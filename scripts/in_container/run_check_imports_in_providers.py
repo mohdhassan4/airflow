@@ -36,7 +36,7 @@ def check_imports() -> bool:
         sys.executable,
     ]
     console.print("Cmd", cmd)
-    import_tree_str = subprocess.check_output(cmd)
+    import_tree_str = subprocess.check_output(cmd, shell=False)
     import_tree = json.loads(import_tree_str)
     # Uncomment these if you want to debug strange dependencies and see if ruff gets it right
     console.print("Dependencies discovered by ruff:")

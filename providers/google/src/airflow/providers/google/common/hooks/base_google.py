@@ -738,24 +738,36 @@ class GoogleBaseHook(BaseHook):
             if CREDENTIALS in os.environ:
                 # This solves most cases when we are logged in using the service key in Airflow.
                 # Don't display stdout/stderr for security reason
+                _cred_path = os.environ[CREDENTIALS]
+                if "\x00" in _cred_path or "\n" in _cred_path:
+                    raise ValueError("Invalid credential file path")
                 check_output(
                     [
                         "gcloud",
                         "auth",
                         "activate-service-account",
-                        f"--key-file={os.environ[CREDENTIALS]}",
-                    ]
+                        f"--key-file={_cred_path}",
+                    ],
+                    shell=False,
                 )
             elif os.path.exists(credentials_path):
                 # If we are logged in by `gcloud auth application-default` then we need to log in manually.
                 # This will make the `gcloud auth application-default` and `gcloud auth` credentials equals.
                 with open(credentials_path) as creds_file:
                     creds_content = json.loads(creds_file.read())
-                    # Don't display stdout/stderr for security reason
-                    check_output(["gcloud", "config", "set", "auth/client_id", creds_content["client_id"]])
+                    _client_id = str(creds_content["client_id"])
+                    _client_secret = str(creds_content["client_secret"])
+                    _refresh_token = str(creds_content["refresh_token"])
+                    for _val in (_client_id, _client_secret, _refresh_token):
+                        if "\x00" in _val or "\n" in _val:
+                            raise ValueError("Invalid credential value containing control characters")
                     # Don't display stdout/stderr for security reason
                     check_output(
-                        ["gcloud", "config", "set", "auth/client_secret", creds_content["client_secret"]]
+                        ["gcloud", "config", "set", "auth/client_id", _client_id], shell=False
+                    )
+                    # Don't display stdout/stderr for security reason
+                    check_output(
+                        ["gcloud", "config", "set", "auth/client_secret", _client_secret], shell=False
                     )
                     # Don't display stdout/stderr for security reason
                     check_output(
@@ -763,14 +775,18 @@ class GoogleBaseHook(BaseHook):
                             "gcloud",
                             "auth",
                             "activate-refresh-token",
-                            creds_content["client_id"],
-                            creds_content["refresh_token"],
-                        ]
+                            _client_id,
+                            _refresh_token,
+                        ],
+                        shell=False,
                     )
 
             if project_id:
+                _project_id = str(project_id)
+                if "\x00" in _project_id or "\n" in _project_id:
+                    raise ValueError("Invalid project_id containing control characters")
                 # Don't display stdout/stderr for security reason
-                check_output(["gcloud", "config", "set", "core/project", project_id])
+                check_output(["gcloud", "config", "set", "core/project", _project_id], shell=False)
 
             yield
 

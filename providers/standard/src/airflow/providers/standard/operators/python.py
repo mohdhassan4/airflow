@@ -1289,7 +1289,10 @@ class ExternalPythonOperator(_BasePythonVirtualenvOperator):
 
     def _is_pendulum_installed_in_target_env(self) -> bool:
         try:
-            subprocess.check_call([self.python, "-c", "import pendulum"])
+            _python = str(self.python)
+            if "\x00" in _python or "\n" in _python:
+                raise ValueError(f"Invalid python path: {_python!r}")
+            subprocess.check_call([_python, "-c", "import pendulum"], shell=False)
             return True
         except Exception as e:
             if self.expect_pendulum:

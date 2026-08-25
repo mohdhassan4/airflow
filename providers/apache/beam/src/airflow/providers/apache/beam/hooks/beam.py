@@ -305,7 +305,9 @@ class BeamHook(BaseHook):
             command_prefix = [py_interpreter, *py_options, py_file]
 
             beam_version = (
-                subprocess.check_output([py_interpreter, "-c", _APACHE_BEAM_VERSION_SCRIPT]).decode().strip()
+                subprocess.check_output(
+                    [py_interpreter, "-c", _APACHE_BEAM_VERSION_SCRIPT], shell=False
+                ).decode().strip()
             )
             self.log.info("Beam version: %s", beam_version)
             impersonate_service_account = variables.get("impersonate_service_account")
