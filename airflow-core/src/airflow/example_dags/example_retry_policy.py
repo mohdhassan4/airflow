@@ -63,7 +63,7 @@ with DAG(
     def call_external_api():
         import requests
 
-        response = requests.get("https://api.example.com/data")
+        response = requests.get("https://api.example.com/data", timeout=30)
         response.raise_for_status()
         return response.json()
 

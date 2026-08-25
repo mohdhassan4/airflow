@@ -106,7 +106,7 @@ def add_comments(backport_url: str, target_branch: str, commit_sha: str, source_
     data = {"body": comment}
 
     try:
-        response = requests.post(comment_url, headers=headers, json=data)
+        response = requests.post(comment_url, headers=headers, json=data, timeout=30)
         if not (response.status_code == 201):
             raise requests.HTTPError(response=response)
     except requests.HTTPError as e:

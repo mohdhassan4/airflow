@@ -276,7 +276,9 @@ def get_latest_pypi_version(package_name: str, should_upgrade: bool) -> str:
     if VERBOSE:
         console.print(f"[bright_blue]Fetching latest version for {package_name} from PyPI")
     response = requests.get(
-        f"https://pypi.org/pypi/{package_name}/json", headers={"User-Agent": "Python requests"}
+        f"https://pypi.org/pypi/{package_name}/json",
+        headers={"User-Agent": "Python requests"},
+        timeout=30,
     )
     response.raise_for_status()  # Ensure we got a successful response
     data = response.json()
@@ -399,7 +401,7 @@ def get_all_python_versions() -> list[Version]:
         console.print("[bright_blue]Fetching all released Python versions from python.org FTP")
     url = "https://www.python.org/ftp/python/"
     headers = {"User-Agent": "Python requests"}
-    response = requests.get(url, headers=headers)
+    response = requests.get(url, headers=headers, timeout=30)
     response.raise_for_status()
 
     # Parse the HTML directory listing to extract version numbers
@@ -447,7 +449,7 @@ def get_latest_golang_version() -> str:
         return ""
     if VERBOSE:
         console.print("[bright_blue]Fetching latest Go version from go.dev")
-    response = requests.get("https://go.dev/dl/?mode=json")
+    response = requests.get("https://go.dev/dl/?mode=json", timeout=30)
     response.raise_for_status()  # Ensure we got a successful response
     versions = response.json()
     stable_versions = [release["version"].replace("go", "") for release in versions if release["stable"]]
@@ -462,7 +464,7 @@ def get_latest_lts_node_version() -> str:
         return ""
     if VERBOSE:
         console.print("[bright_blue]Fetching latest LTS Node version from nodejs.org")
-    response = requests.get("https://nodejs.org/dist/index.json")
+    response = requests.get("https://nodejs.org/dist/index.json", timeout=30)
     response.raise_for_status()  # Ensure we got a successful response
     versions = response.json()
     lts_prefix = "v24"
@@ -509,7 +511,7 @@ def get_latest_image_version(image: str) -> str:
     params: dict[str, int | str] = {"page_size": 100, "ordering": "last_updated"}
 
     headers = {"User-Agent": "Python requests"}
-    response = requests.get(url, headers=headers, params=params)
+    response = requests.get(url, headers=headers, params=params, timeout=30)
     response.raise_for_status()
 
     data = response.json()
@@ -586,7 +588,7 @@ def get_latest_github_release_version(repo: str) -> str:
     if _github_token:
         headers["Authorization"] = f"Bearer {_github_token}"
         headers["X-GitHub-Api-Version"] = "2022-11-28"
-    response = requests.get(url, headers=headers)
+    response = requests.get(url, headers=headers, timeout=30)
     response.raise_for_status()
 
     data = response.json()
@@ -611,7 +613,7 @@ def get_latest_sphinx_airflow_theme_version() -> str:
     if VERBOSE:
         console.print("[bright_blue]Fetching latest sphinx-airflow-theme version")
     url = "https://airflow.apache.org/sphinx-airflow-theme/LATEST_VERSION.txt"
-    response = requests.get(url, headers={"User-Agent": "Python requests"})
+    response = requests.get(url, headers={"User-Agent": "Python requests"}, timeout=30)
     response.raise_for_status()
     latest_version = response.text.strip()
     if VERBOSE:
@@ -629,7 +631,7 @@ def get_latest_openapi_generator_version() -> str:
     if _github_token:
         headers["Authorization"] = f"Bearer {_github_token}"
         headers["X-GitHub-Api-Version"] = "2022-11-28"
-    response = requests.get(url, headers=headers)
+    response = requests.get(url, headers=headers, timeout=30)
     response.raise_for_status()
     data = response.json()
     return data["tag_name"].lstrip("v")

@@ -84,7 +84,7 @@ def tutorial_objectstorage():
             "timezone": "UTC",
         }
 
-        response = requests.get(API, params=params)
+        response = requests.get(API, params=params, timeout=30)
         response.raise_for_status()
 
         data = response.json()

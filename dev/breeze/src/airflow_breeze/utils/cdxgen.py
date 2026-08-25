@@ -444,7 +444,7 @@ class SbomCoreJob(SbomApplicationJob):
             f"[info]Triggering sbom generation in {self.airflow_version} via {url}"
         )
         if not get_dry_run():
-            response = requests.get(url)
+            response = requests.get(url, timeout=30)
             if response.status_code != 200:
                 get_console(output=output).print(
                     f"[error]Generation for Airflow {self.airflow_version}:python{self.python_version} "
@@ -498,7 +498,7 @@ class SbomProviderJob(SbomApplicationJob):
         get_console(output=output).print(f"[info]Triggering sbom generation via {url}")
 
         if not get_dry_run():
-            response = requests.get(url)
+            response = requests.get(url, timeout=30)
             if response.status_code != 200:
                 get_console(output=output).print(
                     f"[error]Generation for Airflow {self.provider_id}:{self.provider_version}:"
@@ -610,7 +610,7 @@ def get_github_stats(
             api_url = api_url[:-1]
         headers = {"Authorization": f"token {github_token}"} if github_token else {}
         console.print(f"[bright_blue]Retrieving GitHub Stats from {api_url}")
-        response = requests.get(api_url, headers=headers)
+        response = requests.get(api_url, headers=headers, timeout=30)
         if response.status_code == 404:
             console.print(f"[yellow]GitHub API returned 404 for {api_url}")
             return {}
@@ -641,7 +641,7 @@ def get_open_psf_scorecard(vcs: str, project_name: str, console: Console) -> dic
     console.print(f"[info]Retrieving Open PSF Scorecard for {project_name}")
     repo_url = vcs.split("://")[1]
     open_psf_url = f"https://api.securityscorecards.dev/projects/{repo_url}"
-    scorecard_response = requests.get(open_psf_url)
+    scorecard_response = requests.get(open_psf_url, timeout=30)
     if scorecard_response.status_code == 404:
         return {}
     scorecard_response.raise_for_status()

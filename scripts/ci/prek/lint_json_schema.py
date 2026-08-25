@@ -79,12 +79,12 @@ def fetch_and_cache(url: str, output_filename: str):
 
     # If we have a file and etag, check the fast path
     if os.path.exists(cache_filepath) and etag:
-        res = requests.get(url, headers={"If-None-Match": etag})
+        res = requests.get(url, headers={"If-None-Match": etag}, timeout=30)
         if res.status_code == 304:
             return cache_filepath
 
     # Slow patch
-    res = requests.get(url)
+    res = requests.get(url, timeout=30)
     res.raise_for_status()
 
     with open(cache_filepath, "wb") as output_file:

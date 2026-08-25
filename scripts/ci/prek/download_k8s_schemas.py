@@ -172,7 +172,7 @@ def download_schema(base_url: str, filename: str, token: str | None, retries: in
         headers["Authorization"] = f"Bearer {token}"
         headers["X-GitHub-Api-Version"] = "2022-11-28"
     for attempt in range(retries):
-        resp = requests.get(url, headers=headers)
+        resp = requests.get(url, headers=headers, timeout=30)
         if resp.status_code == 404:
             console.print(f"[yellow]  Schema not found (404): {filename}[/]")
             return None
