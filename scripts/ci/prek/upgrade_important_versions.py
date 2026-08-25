@@ -1000,10 +1000,17 @@ def update_file_with_versions(
     return _apply_simple_regexp_replacements(new_content, versions)
 
 
+_UPGRADE_FLAG_RE = re.compile(r"^[A-Za-z0-9_]+$")
+
+
 def _apply_simple_regexp_replacements(new_content: str, versions: dict[str, str]) -> str:
     # Apply simple regex replacements
+    _module_globals = globals()
     for package_name, patterns in SIMPLE_VERSION_PATTERNS.items():
-        should_upgrade = globals().get(f"UPGRADE_{package_name.upper()}", False)
+        upgrade_key = f"UPGRADE_{package_name.upper()}"
+        if not _UPGRADE_FLAG_RE.match(upgrade_key):
+            continue
+        should_upgrade = _module_globals.get(upgrade_key, False)
         version = versions.get(package_name, "")
         if should_upgrade and version:
             new_content = apply_simple_regex_replacements(new_content, version, patterns)

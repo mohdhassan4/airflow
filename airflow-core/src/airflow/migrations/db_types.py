@@ -64,15 +64,24 @@ def _sa_StringID():
     return StringID
 
 
+_SUPPORTED_DIALECTS = frozenset({"mssql", "mysql", "postgresql", "sqlite"})
+_SUPPORTED_NAMES = frozenset({"TIMESTAMP", "StringID"})
+
+
 def __getattr__(name):
-    if name in ["TIMESTAMP", "StringID"]:
+    if name in _SUPPORTED_NAMES:
 
         def lazy_load():
             dialect = context.get_bind().dialect.name
+            if not isinstance(dialect, str) or dialect not in _SUPPORTED_DIALECTS:
+                dialect = None
             module = globals()
 
             # Lookup the type based on the dialect specific type, or fallback to the generic type
-            type_ = module.get(f"_{dialect}_{name}", None) or module.get(f"_sa_{name}")
+            dialect_key = f"_{dialect}_{name}" if dialect else None
+            type_ = (module.get(dialect_key) if dialect_key else None) or module.get(f"_sa_{name}")
+            if type_ is None or not callable(type_):
+                raise AttributeError(f"module {__name__} has no attribute {name}")
             val = module[name] = type_()
             return val
 
