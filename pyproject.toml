@@ -1423,7 +1423,7 @@ ci-image = [
 required-version = ">=0.11.8"
 no-build-isolation-package = ["sphinx-redoc"]
 # Synchroonize with scripts/ci/prek/upgrade_important_versions.py
-exclude-newer = "4 days"
+exclude-newer = "7 days"
 
 [tool.uv.exclude-newer-package]
 # Automatically generated exclude-newer-package entries (update_airflow_pyproject_toml.py)
@@ -1581,7 +1581,7 @@ google-cloud-aiplatform = "2026-08-13T00:00:00Z"
 
 [tool.uv.pip]
 # Synchroonize with scripts/ci/prek/upgrade_important_versions.py
-exclude-newer = "4 days"
+exclude-newer = "7 days"
 
 [tool.uv.pip.exclude-newer-package]
 # Automatically generated exclude-newer-package-pip entries (update_airflow_pyproject_toml.py)
