@@ -67,13 +67,14 @@ concurrency:
   cancel-in-progress: true
 env:
   GITHUB_REPOSITORY: ${{ github.repository }}
-  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   GITHUB_USERNAME: ${{ github.actor }}
   VERBOSE: "true"
 jobs:
   build-info:
     name: "Build info"
     runs-on: ["ubuntu-22.04"]
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     # Automatic uv.lock-push runs are unrestricted; manual (workflow_dispatch)
     # runs are limited to release managers (same allowlist as the prod image
     # release workflow) because they push to the protected constraints-* branches.
