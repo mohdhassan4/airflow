@@ -29,13 +29,14 @@ concurrency:
   cancel-in-progress: true
 env:
   GITHUB_REPOSITORY: ${{ github.repository }}
-  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   GITHUB_USERNAME: ${{ github.actor }}
   VERBOSE: "true"
 jobs:
   build-info:
     name: "Build info"
     runs-on: ["ubuntu-22.04"]
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     outputs:
       default-branch: ${{ steps.selective-checks.outputs.default-branch }}
       default-constraints-branch: ${{ steps.selective-checks.outputs.default-constraints-branch }}

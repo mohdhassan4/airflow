@@ -38,7 +38,6 @@ concurrency:
   group: ${{ github.event.inputs.airflowVersion }}
   cancel-in-progress: true
 env:
-  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   VERBOSE: true
 jobs:
   build-info:
@@ -53,6 +52,7 @@ jobs:
       amd-runners: ${{ steps.selective-checks.outputs.amd-runners }}
       arm-runners: ${{ steps.selective-checks.outputs.arm-runners }}
     env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       VERBOSE: true
       AIRFLOW_VERSION: ${{ github.event.inputs.airflowVersion }}
       AMD_ONLY: ${{ github.event.inputs.amdOnly }}

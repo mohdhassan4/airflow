@@ -52,7 +52,6 @@ on:  # yamllint disable-line rule:truthy
 permissions:
   contents: read
 env:
-  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   VERBOSE: true
 jobs:
   build-images:
@@ -66,6 +65,7 @@ jobs:
       matrix:
         platform: ${{ fromJSON(inputs.platformMatrix) }}
     env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       AIRFLOW_VERSION: ${{ inputs.airflowVersion }}
       PYTHON_MAJOR_MINOR_VERSION: ${{ inputs.pythonVersion }}
       PLATFORM: ${{ matrix.platform }}
@@ -161,6 +161,7 @@ jobs:
     runs-on: ["ubuntu-22.04"]
     needs: [build-images]
     env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       AIRFLOW_VERSION: ${{ inputs.airflowVersion }}
       PYTHON_MAJOR_MINOR_VERSION: ${{ inputs.pythonVersion }}
       SKIP_LATEST: ${{ inputs.skipLatest == 'true' && '--skip-latest' || '' }}
