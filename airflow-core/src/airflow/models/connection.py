@@ -527,11 +527,12 @@ class Connection(Base, FernetFieldsMixin, LoggingMixin):
             except AirflowSecretsBackendAccessDenied:
                 # Authoritative deny — must NOT fall through to a less-restrictive backend.
                 raise
-            except Exception:
+            except Exception as e:
                 log.debug(
-                    "Unable to retrieve connection from secrets backend (%s). "
+                    "Unable to retrieve connection from secrets backend (%s): %s. "
                     "Checking subsequent secrets backend.",
                     type(secrets_backend).__name__,
+                    type(e).__name__,
                 )
 
         raise AirflowNotFoundException(f"The conn_id `{conn_id}` isn't defined")

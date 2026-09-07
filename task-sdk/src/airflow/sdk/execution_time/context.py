@@ -246,12 +246,12 @@ def _get_connection(conn_id: str) -> Connection:
         except AirflowSecretsBackendAccessDenied:
             # Authoritative deny — must NOT fall through to a less-restrictive backend.
             raise
-        except Exception:
+        except Exception as e:
             log.debug(
-                "Unable to retrieve connection from secrets backend (%s). "
+                "Unable to retrieve connection from secrets backend (%s): %s. "
                 "Checking subsequent secrets backend.",
                 type(secrets_backend).__name__,
-                exc_info=True,
+                type(e).__name__,
             )
 
     # If no backend found the connection, raise an error
@@ -303,13 +303,13 @@ async def _async_get_connection(conn_id: str) -> Connection:
         except AirflowSecretsBackendAccessDenied:
             # Authoritative deny — must NOT fall through to a less-restrictive backend.
             raise
-        except Exception:
+        except Exception as e:
             # If one backend fails, try the next one
             log.debug(
-                "Unable to retrieve connection from secrets backend (%s). "
+                "Unable to retrieve connection from secrets backend (%s): %s. "
                 "Checking subsequent secrets backend.",
                 type(secrets_backend).__name__,
-                exc_info=True,
+                type(e).__name__,
             )
 
     # If no backend found the connection, raise an error
@@ -359,10 +359,11 @@ def _get_variable(key: str, deserialize_json: bool) -> Any:
         except AirflowSecretsBackendAccessDenied:
             # Authoritative deny — must NOT fall through to a less-restrictive backend.
             raise
-        except Exception:
-            log.exception(
-                "Unable to retrieve variable from secrets backend (%s). Checking subsequent secrets backend.",
+        except Exception as e:
+            log.error(
+                "Unable to retrieve variable from secrets backend (%s): %s. Checking subsequent secrets backend.",
                 type(secrets_backend).__name__,
+                type(e).__name__,
             )
 
     # If no backend found the variable, raise a not found error (mirrors _get_connection)
@@ -427,10 +428,11 @@ def _set_variable(key: str, value: Any, description: str | None = None, serializ
                     _backend_name,
                     _backend_name,
                 )
-        except Exception:
-            log.exception(
-                "Unable to retrieve variable from secrets backend (%s). Checking subsequent secrets backend.",
+        except Exception as e:
+            log.error(
+                "Unable to retrieve variable from secrets backend (%s): %s. Checking subsequent secrets backend.",
                 type(secrets_backend).__name__,
+                type(e).__name__,
             )
 
     try:
