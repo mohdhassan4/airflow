@@ -38,7 +38,6 @@ concurrency:
   group: ${{ github.event.inputs.airflowVersion }}
   cancel-in-progress: true
 env:
-  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   VERBOSE: true
 jobs:
   build-info:

@@ -33,8 +33,6 @@ permissions:
   contents: write
   pull-requests: write
 env:
-  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
   TARGET_BRANCH: ${{ inputs.target-branch }}
 jobs:
   createupgrade-check:
@@ -58,6 +56,8 @@ jobs:
           persist-credentials: false
       - name: >-
           [${{ inputs.target-branch }}] Configure git credentials
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git remote set-url origin \
             "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
@@ -90,6 +90,8 @@ jobs:
       - name: >-
           [${{ inputs.target-branch }}] Find upgrade PR
         id: find-pr
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           PR_URL=$(gh pr list \
             --repo "${GITHUB_REPOSITORY}" \
@@ -106,7 +108,7 @@ jobs:
           slackapi/slack-github-action@dcb1066f776dd043e64d0e8ba94ca15cc7e1875d
         with:
           method: chat.postMessage
-          token: ${{ env.SLACK_BOT_TOKEN }}
+          token: ${{ secrets.SLACK_BOT_TOKEN }}
           payload: |
             channel: "internal-airflow-ci-cd"
             text: >-
@@ -135,7 +137,7 @@ jobs:
           slackapi/slack-github-action@dcb1066f776dd043e64d0e8ba94ca15cc7e1875d
         with:
           method: chat.postMessage
-          token: ${{ env.SLACK_BOT_TOKEN }}
+          token: ${{ secrets.SLACK_BOT_TOKEN }}
           # yamllint disable rule:line-length
           payload: |
             channel: "internal-airflow-ci-cd"

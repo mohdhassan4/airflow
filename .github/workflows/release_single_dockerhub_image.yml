@@ -52,7 +52,6 @@ on:  # yamllint disable-line rule:truthy
 permissions:
   contents: read
 env:
-  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   VERBOSE: true
 jobs:
   build-images:
