@@ -174,6 +174,10 @@ def _add_provider_example_dags_to_bundle(bundle_config_list: list[_ExternalBundl
             module_name = "airflow.providers." + suffix.replace("-", ".")
         else:
             module_name = package_name.replace("-", "_")
+        # Validate module path to prevent arbitrary code execution
+        if not _is_valid_dotpath(module_name):
+            log.warning("Invalid module name %s for bundle %s", module_name, self.name)
+            return None
         try:
             module = importlib.import_module(module_name)
             module_paths = list(getattr(module, "__path__", []))

@@ -47,6 +47,15 @@ ALL_DEPENDENCIES = json.loads(GENERATED_PROVIDERS_DEPENDENCIES_FILE.read_text())
 USE_AIRFLOW_VERSION = os.environ.get("USE_AIRFLOW_VERSION") or ""
 IS_AIRFLOW_VERSION_PROVIDED = re.match(r"^(\d+)\.(\d+)\.(\d+)\S*$", USE_AIRFLOW_VERSION)
 
+
+def _is_valid_dotpath(path: str) -> bool:
+    """Check if a string follows valid dotpath format."""
+    if not isinstance(path, str):
+        return False
+    pattern = r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$"
+    return bool(re.match(pattern, path))
+
+
 SKIP_IMPORTING_PACKAGES: list[str] = [
     "airflow.providers.google.cloud.utils.mlengine_prediction_summary",
     "airflow.providers.google.cloud.operators.dataflow",
@@ -196,6 +205,9 @@ def import_all_classes(
                 if package_to_print not in printed_packages:
                     printed_packages.add(package_to_print)
                     console.print(f"Importing package: {package_to_print}")
+            # Validate module path to prevent arbitrary code execution
+            if not _is_valid_dotpath(modinfo.name) or not modinfo.name.startswith("airflow."):
+                continue
             try:
                 with warnings.catch_warnings(record=True):
                     warnings.filterwarnings("always", category=DeprecationWarning)
@@ -432,6 +444,9 @@ def find_all_entities(
     wrong_entities: list[tuple[type, str]] = []
     for imported_name in imported_classes:
         module, class_name = imported_name.rsplit(".", maxsplit=1)
+        # Validate module path to prevent arbitrary code execution
+        if not _is_valid_dotpath(module) or not module.startswith("airflow."):
+            continue
         the_class = getattr(importlib.import_module(module), class_name)
         if (
             is_class(the_class=the_class)

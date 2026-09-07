@@ -80,6 +80,12 @@ def getattr_with_deprecation(
 
     # Import and return the target attribute
     new_module, new_class_name = target_class_full_name.rsplit(".", 1)
+    # Validate module path to prevent arbitrary code execution
+    if not _is_valid_dotpath(new_module):
+        raise ImportError(
+            f"Invalid module path {new_module!r} while trying to import {module}.{name}. "
+            "Module paths must contain only letters, numbers, underscores, and dots."
+        )
     try:
         return getattr(importlib.import_module(new_module), new_class_name)
     except ImportError as e:

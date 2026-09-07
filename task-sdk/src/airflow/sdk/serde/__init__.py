@@ -482,6 +482,15 @@ def _register():
     with stats.timer("serde.load_serializers") as timer:
         serializers_module = import_module("airflow.sdk.serde.serializers")
         for _, module_name, _ in iter_namespace(serializers_module):
+            # Validate module name (defense-in-depth: module_name comes from iter_namespace/pkgutil)
+            # Must start with the expected prefix and follow valid dotpath format
+            if not module_name.startswith("airflow.sdk.serde.serializers."):
+                log.warning("Skipping unexpected module %s during serializer registration", module_name)
+                continue
+            if not re.match(r"^[a-zA-Z_][a-zA-Z0-9_.]*$", module_name):
+                log.warning("Skipping invalid module name %s during serializer registration", module_name)
+                continue
+
             module = import_module(module_name)
             for serializers in getattr(module, "serializers", ()):
                 s_qualname = serializers if isinstance(serializers, str) else qualname(serializers)

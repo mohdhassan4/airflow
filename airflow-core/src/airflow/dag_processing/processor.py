@@ -20,6 +20,7 @@ import contextlib
 import importlib
 import logging
 import os
+import re
 import traceback
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -27,6 +28,14 @@ from typing import TYPE_CHECKING, Annotated, BinaryIO, ClassVar, Literal
 
 import attrs
 from pydantic import BaseModel, Field, TypeAdapter
+
+
+def _is_valid_dotpath(path: str) -> bool:
+    """Check if a string follows valid dotpath format."""
+    if not isinstance(path, str):
+        return False
+    pattern = r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$"
+    return bool(re.match(pattern, path))
 
 from airflow._shared.observability.metrics import stats
 from airflow.callbacks.callback_requests import (
@@ -199,6 +208,10 @@ def _pre_import_airflow_modules(file_path: str, log: FilteringBoundLogger) -> No
         return
 
     for module in iter_airflow_imports(file_path):
+        # Validate module path to prevent arbitrary code execution
+        if not _is_valid_dotpath(module) or not module.startswith("airflow."):
+            log.warning("Skipping invalid module path '%s' found in %s", module, file_path)
+            continue
         try:
             importlib.import_module(module)
         except Exception as e:

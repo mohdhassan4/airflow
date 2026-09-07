@@ -25,10 +25,19 @@ import importlib.util
 import inspect
 import logging
 import os
+import re
 import sys
 import types
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
+
+
+def _is_valid_dotpath(path: str) -> bool:
+    """Check if a string follows valid dotpath format."""
+    if not isinstance(path, str):
+        return False
+    pattern = r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$"
+    return bool(re.match(pattern, path))
 
 if TYPE_CHECKING:
     if sys.version_info >= (3, 12):
@@ -238,6 +247,12 @@ def _load_plugins_from_plugin_directory(
     if load_examples:
         if not example_plugins_module:
             raise ValueError("example_plugins_module is required when load_examples is True")
+        # Validate module path to prevent arbitrary code execution
+        if not _is_valid_dotpath(example_plugins_module):
+            raise ValueError(
+                f"Invalid example_plugins_module {example_plugins_module!r}. "
+                "Module paths must contain only letters, numbers, underscores, and dots."
+            )
         log.debug("Note: Loading plugins from examples as well: %s", plugins_folder)
         example_plugins = importlib.import_module(example_plugins_module)
         example_plugins_folder = next(iter(example_plugins.__path__))

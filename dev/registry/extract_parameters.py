@@ -79,6 +79,14 @@ OUTPUT_DIRS = [
 ]
 
 
+def _is_valid_dotpath(path: str) -> bool:
+    """Check if a string follows valid dotpath format."""
+    if not isinstance(path, str):
+        return False
+    pattern = r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$"
+    return bool(re.match(pattern, path))
+
+
 @dataclass
 class Module:
     """A discovered provider module (operator, hook, sensor, etc.)."""
@@ -310,6 +318,10 @@ def import_symbol(import_path: str) -> object | None:
         return None
 
     module_path, symbol_name = parts
+    # Validate module path to prevent arbitrary code execution
+    if not _is_valid_dotpath(module_path) or not module_path.startswith("airflow."):
+        print(f"  WARN invalid module path {module_path} in {import_path}")
+        return None
     try:
         module = importlib.import_module(module_path)
         return getattr(module, symbol_name, None)
@@ -341,6 +353,10 @@ def load_base_classes() -> dict[str, type]:
     base_classes: dict[str, type] = {}
     for type_name, import_path in BASE_CLASS_IMPORTS:
         module_path, class_name = import_path.rsplit(".", 1)
+        # Validate module path to prevent arbitrary code execution
+        if not _is_valid_dotpath(module_path) or not module_path.startswith("airflow."):
+            log.warning("Invalid module path %s for base class %s", module_path, import_path)
+            continue
         try:
             mod = importlib.import_module(module_path)
             base_classes[type_name] = getattr(mod, class_name)
@@ -444,6 +460,10 @@ def _resolve_dotted_path(class_path: str) -> tuple[str, str, object] | None:
     if len(parts) != 2:
         return None
     module_path, name = parts
+    # Validate module path to prevent arbitrary code execution
+    if not _is_valid_dotpath(module_path) or not module_path.startswith("airflow."):
+        log.warning("Invalid module path %s in %s", module_path, class_path)
+        return None
     try:
         mod = importlib.import_module(module_path)
         obj = getattr(mod, name, None)
@@ -541,6 +561,10 @@ def discover_classes_from_provider(
             integration = group.get("integration-name", "")
             category = get_category(integration)
             for module_path in group.get("python-modules", []):
+                # Validate module path to prevent arbitrary code execution
+                if not _is_valid_dotpath(module_path) or not module_path.startswith("airflow."):
+                    log.warning("Invalid module path %s", module_path)
+                    continue
                 try:
                     mod = importlib.import_module(module_path)
                 except Exception:
@@ -578,6 +602,10 @@ def discover_classes_from_provider(
         transfer_desc = f"Transfer from {source} to {target}" if source and target else None
         category = get_category(source) if source else ""
 
+        # Validate module path to prevent arbitrary code execution
+        if not _is_valid_dotpath(module_path) or not module_path.startswith("airflow."):
+            log.warning("Invalid module path %s", module_path)
+            continue
         try:
             mod = importlib.import_module(module_path)
         except Exception:

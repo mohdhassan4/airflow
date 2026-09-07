@@ -304,6 +304,10 @@ class PythonDagImporter(AbstractDagImporter):
                     del sys.modules[mod_name]
 
                 DagContext.current_autoregister_module_name = mod_name
+                # Validate module path to prevent arbitrary code execution
+                if not _is_valid_dotpath(mod_name):
+                    log.warning("Skipping invalid module name %s from %s", mod_name, filepath)
+                    continue
                 try:
                     sys.path.insert(0, filepath)
                     current_module = importlib.import_module(mod_name)

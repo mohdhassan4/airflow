@@ -28,6 +28,15 @@ from airflow.utils.deprecation_tools import DeprecatedImportWarning
 
 def __getattr__(name: str):
     """Redirect all submodule imports to airflow.sdk.serde.serializers with deprecation warning."""
+    import re
+
+    # Validate name is a valid Python identifier to prevent module path manipulation
+    if not re.match(r"^[a-zA-Z_][a-zA-Z0-9_]*$", name):
+        raise AttributeError(
+            f"module {__name__!r} has no attribute {name!r}: "
+            f"invalid module name {name!r}"
+        )
+
     warnings.warn(
         f"`airflow.serialization.serializers.{name}` is deprecated. "
         f"Please use `airflow.sdk.serde.serializers.{name}` instead.",

@@ -82,10 +82,22 @@ def import_string(dotted_path: str):
     Raise ImportError if the import failed.
     """
     # TODO: Add support for nested classes. Currently, it only works for top-level classes.
+    if not is_valid_dotpath(dotted_path):
+        raise ImportError(
+            f"{dotted_path!r} is not a valid dotted module path. "
+            "Module paths must contain only letters, numbers, underscores, and dots."
+        )
+
     try:
         module_path, class_name = dotted_path.rsplit(".", 1)
     except ValueError:
         raise ImportError(f"{dotted_path} doesn't look like a module path")
+
+    if not is_valid_dotpath(module_path):
+        raise ImportError(
+            f"{module_path!r} is not a valid module path. "
+            "Module paths must contain only letters, numbers, underscores, and dots."
+        )
 
     module = import_module(module_path)
 

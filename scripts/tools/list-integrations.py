@@ -51,6 +51,9 @@ def _find_clazzes(directory, base_class):
         relative_path = os.path.relpath(module_finder.path, AIRFLOW_ROOT)
         package_name = relative_path.replace("/", ".")
         full_module_name = package_name + "." + name
+        # Validate module path to prevent arbitrary code execution
+        if not _is_valid_dotpath(full_module_name) or not full_module_name.startswith("airflow."):
+            continue
         try:
             mod = import_module(full_module_name)
         except ModuleNotFoundError:

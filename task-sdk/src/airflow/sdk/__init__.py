@@ -334,6 +334,14 @@ __lazy_imports: dict[str, str] = {
 def __getattr__(name: str):
     if module_path := __lazy_imports.get(name):
         import importlib
+        import re
+
+        # Validate module path (defense-in-depth: module_path comes from hardcoded __lazy_imports dict)
+        if not re.match(r"^[a-zA-Z._][a-zA-Z0-9._]*$", module_path):
+            raise AttributeError(
+                f"module {__name__!r} has no attribute {name!r}: "
+                f"invalid module path {module_path!r} in lazy imports"
+            )
 
         mod = importlib.import_module(module_path, __name__)
         val = getattr(mod, name)

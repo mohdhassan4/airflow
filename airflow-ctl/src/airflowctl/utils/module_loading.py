@@ -17,7 +17,28 @@
 # under the License.
 from __future__ import annotations
 
+import re
 from importlib import import_module
+
+
+def is_valid_dotpath(path: str) -> bool:
+    """
+    Check if a string follows valid dotpath format (ie: 'package.subpackage.module').
+
+    :param path: String to check
+    """
+    if not isinstance(path, str):
+        return False
+
+    # Pattern explanation:
+    # ^            - Start of string
+    # [a-zA-Z_]    - Must start with letter or underscore
+    # [a-zA-Z0-9_] - Following chars can be letters, numbers, or underscores
+    # (\.[a-zA-Z_][a-zA-Z0-9_]*)*  - Can be followed by dots and valid identifiers
+    # $            - End of string
+    pattern = r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$"
+
+    return bool(re.match(pattern, path))
 
 
 def import_string(dotted_path: str):
@@ -26,10 +47,22 @@ def import_string(dotted_path: str):
 
     Raise ImportError if the import failed.
     """
+    if not is_valid_dotpath(dotted_path):
+        raise ImportError(
+            f"{dotted_path!r} is not a valid dotted module path. "
+            "Module paths must contain only letters, numbers, underscores, and dots."
+        )
+
     try:
         module_path, class_name = dotted_path.rsplit(".", 1)
     except ValueError:
         raise ImportError(f"{dotted_path} doesn't look like a module path")
+
+    if not is_valid_dotpath(module_path):
+        raise ImportError(
+            f"{module_path!r} is not a valid module path. "
+            "Module paths must contain only letters, numbers, underscores, and dots."
+        )
 
     module = import_module(module_path)
 

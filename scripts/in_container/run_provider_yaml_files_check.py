@@ -240,6 +240,16 @@ class ObjectType(Enum):
     CLASS = "class"
 
 
+def _is_valid_dotpath(path: str) -> bool:
+    """Check if a string follows valid dotpath format."""
+    if not isinstance(path, str):
+        return False
+    import re
+
+    pattern = r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$"
+    return bool(re.match(pattern, path))
+
+
 def check_if_object_exist(
     object_name: str, resource_type: str, yaml_file_path: str, object_type: ObjectType
 ) -> int:
@@ -247,6 +257,19 @@ def check_if_object_exist(
     try:
         if object_type == ObjectType.CLASS:
             module_name, class_name = object_name.rsplit(".", maxsplit=1)
+            # Validate module path to prevent arbitrary code execution
+            if not _is_valid_dotpath(module_name):
+                errors.append(
+                    f"{resource_type} with value {object_name} in {yaml_file_path}: "
+                    f"invalid module path {module_name!r}"
+                )
+                return 1
+            if not module_name.startswith("airflow."):
+                errors.append(
+                    f"{resource_type} with value {object_name} in {yaml_file_path}: "
+                    f"module path must start with 'airflow.'"
+                )
+                return 1
             with warnings.catch_warnings(record=True) as w:
                 the_class = getattr(importlib.import_module(module_name), class_name)
             for warn in w:
@@ -267,6 +290,19 @@ def check_if_object_exist(
             if the_class and inspect.isclass(the_class):
                 return num_errors
         elif object_type == ObjectType.MODULE:
+            # Validate module path to prevent arbitrary code execution
+            if not _is_valid_dotpath(object_name):
+                errors.append(
+                    f"{resource_type} with value {object_name} in {yaml_file_path}: "
+                    f"invalid module path {object_name!r}"
+                )
+                return 1
+            if not object_name.startswith("airflow.") and object_name not in DEPRECATED_MODULES:
+                errors.append(
+                    f"{resource_type} with value {object_name} in {yaml_file_path}: "
+                    f"module path must start with 'airflow.'"
+                )
+                return 1
             with warnings.catch_warnings(record=True) as w:
                 module = importlib.import_module(object_name)
             for warn in w:
@@ -580,6 +616,9 @@ def _get_widget_keys(hook_class_name: str) -> set[str] | None:
     """
     try:
         module_name, class_name = hook_class_name.rsplit(".", maxsplit=1)
+        # Validate module path to prevent arbitrary code execution
+        if not _is_valid_dotpath(module_name) or not module_name.startswith("airflow."):
+            return None
         with warnings.catch_warnings(record=True):
             hook_class = getattr(importlib.import_module(module_name), class_name)
     except (ImportError, AirflowOptionalProviderFeatureException, AttributeError):
@@ -618,6 +657,9 @@ def check_hook_classes_with_conn_type_are_registered(yaml_files: dict[str, dict]
             mod for entry in provider_data.get("hooks", []) for mod in entry.get("python-modules", [])
         ]
         for module_name in hook_modules:
+            # Validate module path to prevent arbitrary code execution
+            if not _is_valid_dotpath(module_name) or not module_name.startswith("airflow."):
+                continue
             try:
                 with warnings.catch_warnings(record=True):
                     module = importlib.import_module(module_name)
@@ -783,6 +825,9 @@ def check_all_provider_classes_are_registered(yaml_files: dict[str, dict]) -> tu
 
             is_registered = module_name in registered_modules
 
+            # Validate module path to prevent arbitrary code execution
+            if not _is_valid_dotpath(module_name) or not module_name.startswith("airflow."):
+                continue
             try:
                 with warnings.catch_warnings(record=True):
                     module = importlib.import_module(module_name)

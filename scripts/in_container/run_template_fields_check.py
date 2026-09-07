@@ -144,6 +144,10 @@ def iter_check_template_fields(module: str):
     2. It then filters and selects classes related to operators or sensors by checking if the class name ends with "Operator" or "Sensor."
     3. For each operator class, it validates the template fields by inspecting the class instance fields.
     """
+    # Validate module path to prevent arbitrary code execution
+    if not _is_valid_dotpath(module) or not module.startswith("airflow."):
+        print(f"Skipping invalid module path: {module}")
+        return []
     with warnings.catch_warnings(record=True):
         imported_module = importlib.import_module(module)
         classes = inspect.getmembers(imported_module, inspect.isclass)

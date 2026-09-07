@@ -415,6 +415,7 @@ __compat_imports = {
 
 def __getattr__(name: str):
     import importlib
+    import re
     import warnings
 
     from airflow.utils.deprecation_tools import DeprecatedImportWarning
@@ -423,6 +424,13 @@ def __getattr__(name: str):
         modpath = __compat_imports[name]
     except KeyError:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}") from None
+
+    # Validate module path (defense-in-depth: modpath comes from hardcoded __compat_imports dict)
+    if not re.match(r"^[a-zA-Z._][a-zA-Z0-9._]*$", modpath):
+        raise AttributeError(
+            f"module {__name__!r} has no attribute {name!r}: "
+            f"invalid module path {modpath!r} in compat imports"
+        )
 
     warnings.warn(
         f"Importing {name} from 'airflow.models.xcom' is deprecated and will be removed in a future version. "

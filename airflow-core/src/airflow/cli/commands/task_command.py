@@ -350,6 +350,9 @@ def _guess_debugger() -> _SupportedDebugger:
     """
     exc: Exception
     for mod_name in SUPPORTED_DEBUGGER_MODULES:
+        # Validate module path (defense-in-depth: mod_name from SUPPORTED_DEBUGGER_MODULES list)
+        if not _is_valid_dotpath(mod_name):
+            continue
         try:
             return cast("_SupportedDebugger", importlib.import_module(mod_name))
         except ImportError as e:
